@@ -1,0 +1,1496 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#080d1a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Kantor AI 3D Otomatis</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%23080d1a'/%3E%3Cpolygon points='12,3 21,8 21,16 12,21 3,16 3,8' fill='%231e293b' stroke='%2338bdf8' stroke-width='1.6'/%3E%3Cpolygon points='12,3 21,8 12,13 3,8' fill='%2338bdf8' fill-opacity='0.35'/%3E%3Ccircle cx='12' cy='12' r='2.5' fill='%23fbbf24'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #080d1a;
+    --panel: #121a30;
+    --panel-2: #192442;
+    --border: #2c3d68;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --periset: #38bdf8;
+    --penulis: #fbbf24;
+    --visual: #c084fc;
+    --animator: #f472b6;
+    --video: #2dd4bf;
+    --admin: #34d399;
+    --qc: #f59e0b;
+    --hrd: #60a5fa;
+    --danger: #f43f5e;
+    --safe-b: env(safe-area-inset-bottom, 0px);
+    --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, "Roboto Mono", Menlo, monospace;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 14px;
+    line-height: 1.4;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .app {
+    max-width: 540px;
+    margin: 0 auto;
+    padding: 8px 8px calc(76px + var(--safe-b));
+  }
+
+  /* Header */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: linear-gradient(135deg, #131c36 0%, #0f162b 100%);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 11px;
+    margin-bottom: 8px;
+  }
+
+  .brand-title {
+    font-weight: 800;
+    font-size: 14px;
+    letter-spacing: 0.3px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .dot-live {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #34d399;
+    box-shadow: 0 0 8px #34d399;
+    display: inline-block;
+    animation: pulse 1.6s infinite;
+  }
+
+  .brand-sub {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 1px;
+  }
+
+  .top-right { text-align: right; flex-shrink: 0; }
+  .clock-txt { font-family: var(--mono); font-weight: 800; font-size: 13px; color: #fbbf24; }
+  .mode-pill {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 99px;
+    background: rgba(56,189,248,0.16);
+    color: #7dd3fc;
+    border: 1px solid rgba(56,189,248,0.4);
+  }
+  .mode-pill.live {
+    background: rgba(52,211,153,0.18);
+    color: #6ee7b7;
+    border-color: rgba(52,211,153,0.5);
+  }
+
+  /* Org Strip */
+  .org-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+    margin-bottom: 8px;
+  }
+  .org-node {
+    background: #0d1428;
+    border: 1px solid #2b3c64;
+    border-radius: 8px;
+    padding: 6px 7px;
+    font-family: var(--mono);
+    font-size: 9.5px;
+    line-height: 1.3;
+  }
+  .org-node strong { display: block; font-size: 10px; color: #f8fafc; }
+  .org-node span { color: var(--muted); }
+
+  /* Approval Alert Banner */
+  .approval-banner {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: linear-gradient(90deg, #4c1d24 0%, #3b1e08 100%);
+    border: 1.5px solid #fb7185;
+    border-radius: 10px;
+    padding: 9px 11px;
+    margin-bottom: 8px;
+    animation: glowAlert 1.5s infinite;
+  }
+  .approval-banner.show { display: flex; }
+
+  /* 3D Viewport */
+  .stage-card {
+    background: radial-gradient(circle at 50% 35%, #162244 0%, #090e1c 78%);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    position: relative;
+    margin-bottom: 8px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+  }
+
+  #office3d {
+    display: block;
+    width: 100%;
+    height: 330px;
+    touch-action: none;
+    cursor: grab;
+  }
+  #office3d:active { cursor: grabbing; }
+
+  .stage-hud-top {
+    position: absolute;
+    top: 8px; left: 8px; right: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    pointer-events: none;
+  }
+
+  .hud-right-group {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    pointer-events: none;
+  }
+
+  .hud-chip {
+    background: rgba(8,13,26,0.8);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(148,163,184,0.3);
+    border-radius: 99px;
+    padding: 4px 9px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: #e2e8f0;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    pointer-events: auto;
+    white-space: nowrap;
+  }
+
+  button.hud-chip { cursor: pointer; font-weight: 700; }
+  button.hud-chip.muted { color: #fda4af; border-color: rgba(251,113,133,0.45); }
+  button.hud-chip:active { transform: scale(0.95); }
+
+  .stage-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    padding: 6px 8px;
+    background: rgba(11,17,33,0.92);
+    border-top: 1px solid #223052;
+  }
+
+  .ctrl-group { display: flex; gap: 4px; align-items: center; }
+
+  .mini-btn {
+    background: #1a2645;
+    border: 1px solid #334778;
+    color: #e2e8f0;
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    min-height: 30px;
+  }
+  .mini-btn.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
+  .mini-btn:active { transform: scale(0.96); }
+
+  /* Command Center & Cards */
+  .card {
+    background: var(--panel);
+    border: 1.5px solid var(--border);
+    border-radius: 11px;
+    padding: 11px;
+    margin-bottom: 9px;
+  }
+
+  .card-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    color: #cbd5e1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 7px;
+  }
+
+  textarea, input[type="text"], input[type="password"], input[type="number"], select {
+    width: 100%;
+    background: #090f1f;
+    color: #f8fafc;
+    border: 1.5px solid #2c3e68;
+    border-radius: 8px;
+    padding: 9px 10px;
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+  }
+  textarea { min-height: 62px; resize: vertical; }
+  textarea:focus, input:focus, select:focus { border-color: #38bdf8; }
+
+  .cmd-presets, .model-chips {
+    display: flex;
+    gap: 5px;
+    overflow-x: auto;
+    padding: 6px 0 2px;
+    scrollbar-width: none;
+  }
+  .cmd-presets::-webkit-scrollbar, .model-chips::-webkit-scrollbar { display: none; }
+
+  .preset-chip {
+    flex-shrink: 0;
+    background: #17213b;
+    border: 1px solid #30436f;
+    color: #cbd5e1;
+    border-radius: 99px;
+    padding: 5px 10px;
+    font-size: 11px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .preset-chip.mono { font-family: var(--mono); font-size: 10.5px; }
+  .preset-chip:active { background: #26365e; }
+
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 8px; }
+  .btn-row.three { grid-template-columns: repeat(3, 1fr); }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 42px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1.5px solid #334778;
+    background: #1a2645;
+    color: #f8fafc;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    width: 100%;
+    font-family: inherit;
+    text-decoration: none;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-primary { background: linear-gradient(135deg, #0284c7, #0369a1); border-color: #38bdf8; }
+  .btn-green { background: linear-gradient(135deg, #059669, #047857); border-color: #34d399; }
+  .btn-amber { background: linear-gradient(135deg, #d97706, #b45309); border-color: #fbbf24; }
+  .btn-purple { background: linear-gradient(135deg, #7e22ce, #581c87); border-color: #c084fc; }
+  .btn-pink { background: linear-gradient(135deg, #db2777, #9d174d); border-color: #f472b6; }
+  .btn-danger { background: linear-gradient(135deg, #be123c, #9f1239); border-color: #fb7185; }
+  .btn-sm { min-height: 34px; padding: 5px 9px; font-size: 12px; }
+
+  .test-box {
+    display: none;
+    margin-top: 9px;
+    padding: 9px 10px;
+    border-radius: 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.48;
+    white-space: pre-wrap;
+    word-break: break-word;
+    background: #0a1021;
+    border: 1.5px solid #334778;
+    color: #e2e8f0;
+  }
+  .test-box.show { display: block; }
+  .test-box.ok { border-color: #34d399; background: rgba(6,78,59,0.28); color: #d1fae5; }
+  .test-box.warn { border-color: #fbbf24; background: rgba(120,53,15,0.28); color: #fef3c7; }
+  .test-box.err { border-color: #fb7185; background: rgba(136,19,55,0.32); color: #ffe4e6; }
+
+  .range-row { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+  input[type="range"] { flex: 1; accent-color: #38bdf8; height: 24px; cursor: pointer; }
+  .range-val { font-family: var(--mono); font-size: 11px; font-weight: 700; color: #7dd3fc; min-width: 38px; text-align: right; }
+
+  /* Studio Render Video 9:16 */
+  .studio-grid-top { display: grid; grid-template-columns: 162px 1fr; gap: 10px; align-items: start; }
+  @media (max-width: 360px) { .studio-grid-top { grid-template-columns: 138px 1fr; gap: 8px; } }
+  .vs-preview-wrap { background: #050811; border: 1.5px solid #3b4f82; border-radius: 10px; padding: 5px; text-align: center; }
+  #vsCanvas { width: 100%; aspect-ratio: 9 / 16; display: block; border-radius: 7px; background: #0f172a; }
+  .vs-nav-mini { display: flex; align-items: center; justify-content: space-between; gap: 3px; margin-top: 5px; font-family: var(--mono); font-size: 10px; color: #cbd5e1; }
+  .vs-nav-mini button { background: #1a2645; border: 1px solid #334778; color: #fff; border-radius: 5px; min-width: 28px; min-height: 26px; font-size: 11px; cursor: pointer; }
+
+  .thumb-strip { display: flex; gap: 6px; overflow-x: auto; padding: 6px 0 2px; scrollbar-width: none; }
+  .thumb-strip::-webkit-scrollbar { display: none; }
+  .thumb-item { position: relative; width: 56px; height: 76px; flex-shrink: 0; border-radius: 6px; overflow: hidden; border: 1.5px solid #38bdf8; background: #090f1f; }
+  .thumb-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumb-del { position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; border-radius: 50%; border: none; background: rgba(15,23,42,0.88); color: #fda4af; font-size: 11px; font-weight: 900; line-height: 1; cursor: pointer; padding: 0; }
+  .thumb-idx { position: absolute; bottom: 2px; left: 2px; background: rgba(8,13,26,0.82); color: #fff; font-family: var(--mono); font-size: 8.5px; padding: 1px 4px; border-radius: 3px; }
+
+  .scene-prompt-list { display: flex; flex-direction: column; gap: 7px; margin-top: 6px; }
+  .scene-prompt-card { background: #090f1f; border: 1px solid #304473; border-left: 3px solid #c084fc; border-radius: 8px; padding: 8px 9px; }
+  .scene-prompt-hdr { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+  .scene-prompt-lbl { font-family: var(--mono); font-size: 10.5px; font-weight: 800; color: #e9d5ff; }
+  .scene-prompt-txt { font-family: var(--mono); font-size: 11px; line-height: 1.45; color: #cbd5e1; white-space: pre-wrap; word-break: break-word; }
+
+  .vs-progress-wrap { display: none; margin-top: 9px; background: #090f1f; border: 1px solid #2e416e; border-radius: 8px; padding: 8px 10px; }
+  .vs-progress-wrap.show { display: block; }
+  .vs-bar-bg { width: 100%; height: 9px; background: #17213b; border-radius: 99px; overflow: hidden; margin: 5px 0; }
+  .vs-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #c084fc, #34d399); transition: width 0.1s linear; }
+
+  .vs-result-box { display: none; margin-top: 10px; border-top: 1px dashed #2f416f; padding-top: 10px; }
+  .vs-result-box.show { display: block; }
+  #vsOutVideo { width: 100%; max-width: 240px; aspect-ratio: 9 / 16; display: block; margin: 0 auto 8px; border-radius: 9px; background: #000; border: 1.5px solid #34d399; }
+
+  .file-btn { position: relative; overflow: hidden; }
+  .file-btn input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+
+  .status-pills-row { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 7px; }
+  .info-pill { font-family: var(--mono); font-size: 9.5px; padding: 3px 7px; border-radius: 99px; background: #0b1122; border: 1px solid #334778; color: #cbd5e1; }
+  .info-pill.ok { border-color: #34d399; color: #6ee7b7; }
+  .info-pill.warn { border-color: #fbbf24; color: #fde68a; }
+
+  .audio-chip { display: none; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; background: #0a1224; border: 1px solid #34d399; border-radius: 7px; padding: 6px 9px; font-family: var(--mono); font-size: 10.5px; color: #a7f3d0; }
+  .audio-chip.show { display: flex; }
+
+  /* Pipeline Bar */
+  .pipe-track { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 8px; }
+  .pipe-step { background: #0b1122; border: 1px solid #26365c; border-radius: 7px; padding: 5px 3px; text-align: center; font-family: var(--mono); font-size: 8.8px; color: #64748b; }
+  .pipe-step.active { border-color: var(--sc, #38bdf8); color: #fff; background: rgba(56,189,248,0.14); box-shadow: 0 0 8px rgba(56,189,248,0.22); }
+  .pipe-step.done { border-color: #34d399; color: #6ee7b7; background: rgba(52,211,153,0.12); }
+  .pipe-step.wait { border-color: #fb7185; color: #fda4af; background: rgba(244,63,94,0.16); animation: pulse 1.2s infinite; }
+
+  /* Live Log */
+  .log-list { max-height: 130px; overflow-y: auto; font-family: var(--mono); font-size: 11px; display: flex; flex-direction: column; gap: 4px; }
+  .log-item { display: flex; gap: 6px; padding: 4px 7px; background: #0a1021; border-left: 3px solid #38bdf8; border-radius: 4px; color: #cbd5e1; }
+  .log-time { color: #64748b; flex-shrink: 0; }
+
+  /* Views */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .review-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 9px; }
+  .rtab { background: #0d1428; border: 1.5px solid #2b3c64; border-radius: 7px; padding: 6px 2px; color: var(--muted); font-size: 10px; font-weight: 700; cursor: pointer; text-align: center; }
+  .rtab.active { color: #fff; border-color: var(--rc, #38bdf8); background: #172342; }
+
+  .qc-box { background: #0a1124; border: 1.5px solid #f59e0b; border-radius: 9px; padding: 9px 10px; margin-bottom: 9px; font-size: 12px; }
+  .qc-badge { display: inline-block; font-family: var(--mono); font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 99px; background: rgba(245,158,11,0.2); color: #fde68a; border: 1px solid #f59e0b; margin-bottom: 5px; }
+
+  .archive-item { background: var(--panel); border: 1.5px solid var(--border); border-left: 4px solid #34d399; border-radius: 9px; padding: 10px; margin-bottom: 8px; }
+  .archive-item.rej { border-left-color: #f43f5e; }
+
+  .fld-lbl { display: block; font-family: var(--mono); font-size: 10px; color: #cbd5e1; margin: 9px 0 4px; text-transform: uppercase; }
+  .hint { font-size: 11.5px; color: var(--muted); margin-top: 5px; }
+
+  /* Cash */
+  .cash-hero { background: linear-gradient(135deg, #064e3b 0%, #0f172a 100%); border: 1.5px solid #34d399; border-radius: 11px; padding: 12px; margin-bottom: 10px; }
+  .cash-bal { font-family: var(--mono); font-size: 24px; font-weight: 900; margin: 2px 0 8px; }
+  .cash-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; font-family: var(--mono); font-size: 11px; }
+  .cash-box { background: rgba(0,0,0,0.3); padding: 6px 8px; border-radius: 6px; }
+  .tx-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px; margin-bottom: 7px; }
+
+  .empty { text-align: center; padding: 22px 10px; color: var(--muted); border: 1.5px dashed #2e406b; border-radius: 10px; font-family: var(--mono); font-size: 11px; }
+
+  /* Bottom Nav */
+  .bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(9,14,28,0.96); backdrop-filter: blur(8px); border-top: 1.5px solid var(--border); padding: 5px 4px calc(5px + var(--safe-b)); z-index: 40; }
+  .nav-inner { max-width: 540px; margin: 0 auto; display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; }
+  .nav-btn { background: transparent; border: 1px solid transparent; border-radius: 8px; color: var(--muted); padding: 5px 1px; min-height: 46px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 9.5px; font-weight: 700; cursor: pointer; position: relative; }
+  .nav-btn .ico { font-size: 15px; line-height: 1; }
+  .nav-btn.active { background: var(--panel-2); border-color: #38bdf8; color: #fff; }
+  .nav-badge { position: absolute; top: 2px; right: 4px; background: #f43f5e; color: #fff; font-size: 9px; font-weight: 900; min-width: 14px; height: 14px; border-radius: 99px; display: none; place-items: center; padding: 0 3px; }
+  .nav-badge.show { display: grid; }
+
+  /* Modals & Toast */
+  .modal-bg { position: fixed; inset: 0; background: rgba(3,7,18,0.8); display: none; align-items: flex-end; justify-content: center; z-index: 80; padding: 10px; }
+  .modal-bg.open { display: flex; }
+  .modal-sheet { width: 100%; max-width: 500px; max-height: 88vh; overflow-y: auto; background: var(--panel); border: 1.5px solid #38bdf8; border-radius: 14px; padding: 14px; }
+
+  .toast { position: fixed; left: 50%; bottom: calc(74px + var(--safe-b)); transform: translateX(-50%) translateY(14px); background: #0f172a; border: 1.5px solid #34d399; color: #fff; padding: 8px 13px; border-radius: 99px; font-size: 12px; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity 0.18s, transform 0.18s; z-index: 120; max-width: calc(100vw - 24px); text-align: center; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.45} }
+  @keyframes glowAlert { 0%,100%{box-shadow:0 0 0 rgba(251,113,133,0)} 50%{box-shadow:0 0 18px rgba(251,113,133,0.45)} }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Topbar -->
+  <header class="topbar">
+    <div>
+      <div class="brand-title"><span class="dot-live"></span><span id="officeNameHdr">KANTOR AI 3D</span></div>
+      <div class="brand-sub" id="ownerSubHdr">CEO/OWNER · DIREKSI · HRD · 6 STAF</div>
+    </div>
+    <div class="top-right">
+      <div class="clock-txt" id="clockTxt">--:--</div>
+      <span class="mode-pill" id="modeBadge">OTOMATIS TEMPLATE</span>
+    </div>
+  </header>
+
+  <!-- Org Hierarchy Strip -->
+  <div class="org-strip">
+    <div class="org-node" style="border-color:#f59e0b;"><strong>Dirut (QC)</strong><span>Audit &amp; Standar</span></div>
+    <div class="org-node" style="border-color:#a78bfa;"><strong>Wadir Ops</strong><span>Estafet &amp; Jadwal</span></div>
+    <div class="org-node" style="border-color:#60a5fa;"><strong>HRD</strong><span>SOP &amp; Evaluasi</span></div>
+  </div>
+
+  <!-- Approval Banner -->
+  <div class="approval-banner" id="approvalBanner">
+    <div style="min-width:0">
+      <div style="font-weight:800; font-size:13px; color:#fecdd3;">🔔 ACC CEO / Owner Diperlukan</div>
+      <div id="approvalBannerSub" style="font-size:11px; color:#fed7aa; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Sudah lolos QC Direktur Utama &amp; HRD</div>
+    </div>
+    <button class="btn btn-amber btn-sm" style="width:auto; white-space:nowrap;" id="btnJumpReview">Cek ACC</button>
+  </div>
+
+  <!-- VIEW: 3D OFFICE -->
+  <section id="viewOffice" class="view active">
+    <div class="stage-card">
+      <div class="stage-hud-top">
+        <div class="hud-chip" id="hudStatus">● Bergerak bebas</div>
+        <div class="hud-right-group">
+          <button class="hud-chip" id="btnToggleSound" title="Aktif/matikan suara">🔊</button>
+          <div class="hud-chip" id="hudShift">SHIFT</div>
+        </div>
+      </div>
+      <canvas id="office3d"></canvas>
+      <div class="stage-controls">
+        <div class="ctrl-group">
+          <button class="mini-btn" id="camLeft" title="Putar kiri">⟲</button>
+          <button class="mini-btn" id="camReset" title="Tengah">3D</button>
+          <button class="mini-btn" id="camRight" title="Putar kanan">⟳</button>
+          <button class="mini-btn" id="btnAutoOrbit">Auto-Putar</button>
+        </div>
+        <div class="ctrl-group">
+          <button class="mini-btn" id="btnSpeed">1× Normal</button>
+          <button class="mini-btn" id="zoomOut">−</button>
+          <button class="mini-btn" id="zoomIn">+</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>⚡ PERINTAH CEO / OWNER</span>
+        <span id="pipeStateTxt" style="color:#34d399; font-weight:700;">SIAP</span>
+      </div>
+      <textarea id="cmdInput" placeholder="Ketik 1 perintah saja — direksi, HRD &amp; staf yang kerjakan; kamu tinggal ACC."></textarea>
+      <div class="cmd-presets">
+        <button class="preset-chip" data-preset="Buatkan konsep &amp; naskah video pendek 45 detik bertema kisah perjuangan sehari-hari untuk TikTok &amp; Shorts">🎬 Video Cerita 45 dtk</button>
+        <button class="preset-chip" data-preset="Buatkan rencana konten edukasi pertanian praktis tentang perawatan kacang tanah dari tanam sampai panen">🌱 Konten Pertanian</button>
+        <button class="preset-chip" data-preset="Buatkan strategi promosi &amp; copywriting layanan jasa digital / top-up game untuk pembeli online">🎮 Promosi Jasa Digital</button>
+        <button class="preset-chip" data-preset="Buatkan konsep lagu akustik reggae santai bertema kerja keras dan rindu rumah beserta lirik singkat">🎵 Lagu Akustik/Reggae</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="btnRunOffice">▶ Jalankan Kantor AI</button>
+        <button class="btn" id="btnTriggerDemo">🎲 Tes Simulasi Cepat</button>
+      </div>
+      <div class="pipe-track" id="pipeTrack">
+        <div class="pipe-step" data-pstep="periset">1. Riset</div>
+        <div class="pipe-step" data-pstep="penulis">2. Penulis</div>
+        <div class="pipe-step" data-pstep="visual">3. Visual</div>
+        <div class="pipe-step" data-pstep="animator">4. Animasi</div>
+        <div class="pipe-step" data-pstep="video">5. Video</div>
+        <div class="pipe-step" data-pstep="admin">6. Admin</div>
+        <div class="pipe-step" data-pstep="qc_hrd">7. QC &amp; HRD</div>
+        <div class="pipe-step" data-pstep="approval">8. ACC CEO</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>📡 AKTIVITAS LANGSUNG KANTOR</span>
+        <button class="mini-btn" id="btnClearLog" style="min-height:24px; padding:2px 7px; font-size:10px;">Bersihkan</button>
+      </div>
+      <div class="log-list" id="logList"></div>
+      <div class="hint">Geser layar 3D untuk memutar ruangan. Ketuk karakter karyawan atau Meja CEO/Owner untuk melihat detail.</div>
+    </div>
+  </section>
+
+  <!-- VIEW: REVIEW & APPROVAL -->
+  <section id="viewReview" class="view">
+    <div id="reviewContainer"></div>
+  </section>
+
+  <!-- VIEW: STUDIO RENDER VIDEO 9:16 -->
+  <section id="viewStudio" class="view">
+    <div class="card">
+      <div class="card-title">
+        <span>🎬 STUDIO RENDER VIDEO 9:16</span>
+        <button class="mini-btn active" id="btnLoadSintaScript" style="min-height:24px; padding:3px 8px; font-size:10px;">📥 Ambil Naskah Sinta</button>
+      </div>
+      <div class="status-pills-row">
+        <span class="info-pill" id="vsFmtPill">Format: Cek…</span>
+        <span class="info-pill" id="vsSharePill">Share API: Cek…</span>
+        <span class="info-pill" id="vsTotalDurPill">Total: 0 dtk</span>
+      </div>
+
+      <div class="studio-grid-top">
+        <div class="vs-preview-wrap">
+          <canvas id="vsCanvas" width="360" height="640"></canvas>
+          <div class="vs-nav-mini">
+            <button type="button" id="vsPrevSlide" title="Slide sebelumnya">‹</button>
+            <span id="vsSlideIdxTxt">1/1</span>
+            <button type="button" id="vsNextSlide" title="Slide berikutnya">›</button>
+          </div>
+          <button class="btn btn-sm" id="vsPreviewPlayBtn" style="margin-top:5px; min-height:30px; font-size:11px;">▶ Preview</button>
+        </div>
+
+        <div>
+          <label class="fld-lbl" for="vsFontStyle" style="margin-top:0;">Gaya Tipografi</label>
+          <select id="vsFontStyle">
+            <option value="modern">Tebal Modern (Sans + Blok)</option>
+            <option value="cinematic">Sinematik (Serif + Film)</option>
+            <option value="minimal">Quotes Minimalis (Mono + Garis)</option>
+          </select>
+
+          <label class="fld-lbl" for="vsTheme">Tema Latar / Overlay</label>
+          <select id="vsTheme">
+            <option value="neon">Malam Neon</option>
+            <option value="sunset">Senja Emas</option>
+            <option value="nature">Hijau Alam</option>
+            <option value="minimal">Minimal Gelap</option>
+          </select>
+
+          <label class="fld-lbl" for="vsDuration">Durasi per Slide</label>
+          <select id="vsDuration">
+            <option value="2.5">2.5 detik (cepat)</option>
+            <option value="3.5" selected>3.5 detik (pas TikTok)</option>
+            <option value="4.5">4.5 detik (santai)</option>
+            <option value="6">6 detik (quotes panjang)</option>
+          </select>
+
+          <label class="fld-lbl" for="vsTextPos">Posisi Teks</label>
+          <select id="vsTextPos">
+            <option value="center">Tengah</option>
+            <option value="bottom">Bawah</option>
+            <option value="top">Atas</option>
+          </select>
+
+          <label class="fld-lbl" for="vsRes">Resolusi Video</label>
+          <select id="vsRes">
+            <option value="720">720×1280 (HD Cepat HP)</option>
+            <option value="1080">1080×1920 (Full HD)</option>
+          </select>
+        </div>
+      </div>
+
+      <label class="fld-lbl" for="vsWatermark">Watermark / Nama Akun (Opsional)</label>
+      <input type="text" id="vsWatermark" placeholder="Contoh: @kantorai.id" maxlength="32">
+      <label style="display:flex; align-items:center; gap:8px; margin-top:7px; font-size:12.5px; cursor:pointer;">
+        <input type="checkbox" id="vsShowTag" checked style="width:17px; height:17px;">
+        Tampilkan label kecil di atas teks (HOOK, KONFLIK, dll.)
+      </label>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>📝 TEKS SLIDE VIDEO</span>
+        <button class="mini-btn" id="btnAddSlideBreak" style="min-height:24px; padding:2px 8px; font-size:10px;">+ Slide Baru</button>
+      </div>
+      <div class="hint" style="margin-top:0; margin-bottom:5px;">Pisahkan antar slide dengan baris berisi <code>---</code>. Format label opsional: <code>[HOOK] Teks...</code></div>
+      <textarea id="vsSlidesText" style="min-height:135px; font-size:13px; line-height:1.48;" placeholder="[HOOK] Semua orang cuma lihat hasil akhirnya...&#10;---&#10;[PERJUANGAN] Padahal awalnya penuh keterbatasan dan cuma modal HP."></textarea>
+
+      <label class="fld-lbl" for="vsCaption">Caption &amp; Hashtag TikTok</label>
+      <div style="display:flex; gap:6px; align-items:flex-start;">
+        <textarea id="vsCaption" style="min-height:54px; font-size:12.5px;" placeholder="Caption otomatis dari naskah Sinta..."></textarea>
+        <button class="btn btn-sm" id="btnCopyVsCaption" style="width:auto; min-height:54px; white-space:nowrap;">📋 Salin</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>🎨 PROMPT PER SCENE (BIMA · VISUAL)</span>
+        <button class="mini-btn" id="btnRefreshScenePrompts" style="min-height:24px; padding:2px 8px; font-size:10px;">↻ Muat Ulang</button>
+      </div>
+      <div id="vsScenePromptList" class="scene-prompt-list"></div>
+      <div class="hint">Salin prompt tiap adegan untuk membuat gambar/klip di alat AI lain lalu masukkan ke galeri di bawah.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>🖼️ GAMBAR &amp; MUSIK DARI GALERI HP</span></div>
+      <div class="btn-row" style="margin-top:0;">
+        <div class="btn btn-primary btn-sm file-btn">
+          <span>🖼️ Pilih Gambar</span>
+          <input type="file" id="vsImgInput" accept="image/*" multiple>
+        </div>
+        <div class="btn btn-purple btn-sm file-btn">
+          <span>🎵 Pilih Musik/MP3</span>
+          <input type="file" id="vsAudioInput" accept="audio/*">
+        </div>
+      </div>
+
+      <div id="vsThumbsWrap" style="display:none; margin-top:6px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; font-family:var(--mono); font-size:10px; color:#cbd5e1;">
+          <span id="vsImgCountTxt">0 gambar dipilih</span>
+          <button class="mini-btn" id="btnClearVsImgs" style="min-height:22px; padding:1px 7px; font-size:9.5px; color:#fda4af;">Hapus Semua</button>
+        </div>
+        <div class="thumb-strip" id="vsThumbStrip"></div>
+      </div>
+
+      <div class="audio-chip" id="vsAudioChip">
+        <span id="vsAudioName" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">musik.mp3</span>
+        <button class="mini-btn" id="btnClearVsAudio" style="min-height:24px; padding:2px 7px; color:#fda4af; flex-shrink:0;">✕</button>
+      </div>
+
+      <label style="display:flex; align-items:center; gap:8px; margin-top:8px; font-size:12.5px; cursor:pointer;">
+        <input type="checkbox" id="vsBuiltInMusic" style="width:17px; height:17px;">
+        Gunakan musik ambient santai bawaan (jika tanpa file MP3)
+      </label>
+
+      <label class="fld-lbl" for="vsAudioVol">Volume Musik di Video</label>
+      <div class="range-row">
+        <input type="range" id="vsAudioVol" min="0" max="100" step="5" value="65">
+        <span class="range-val" id="vsAudioVolVal">65%</span>
+      </div>
+      <div class="hint">Gambar &amp; musik hanya diproses lokal di memori HP (tidak disimpan ke backup JSON / localStorage).</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>⚙️ RENDER &amp; BAGIKAN KE TIKTOK</span></div>
+      <div class="btn-row" style="margin-top:0;">
+        <button class="btn btn-green" id="btnRenderVideo">🎬 Render Video 9:16</button>
+        <button class="btn btn-danger" id="btnCancelRender" style="display:none;">■ Batal Render</button>
+      </div>
+
+      <div class="vs-progress-wrap" id="vsProgressWrap">
+        <div style="display:flex; justify-content:space-between; font-family:var(--mono); font-size:10.5px; color:#e2e8f0;">
+          <span id="vsProgLabel">Menyiapkan render…</span>
+          <span id="vsProgPct">0%</span>
+        </div>
+        <div class="vs-bar-bg"><div class="vs-bar-fill" id="vsBarFill"></div></div>
+        <div class="hint" style="margin-top:2px;">Jangan tutup tab atau kunci layar HP selama proses render berlangsung.</div>
+      </div>
+
+      <div class="vs-result-box" id="vsResultBox">
+        <video id="vsOutVideo" controls playsinline></video>
+        <div class="hint" id="vsOutMeta" style="text-align:center; margin-bottom:8px; font-family:var(--mono);"></div>
+        <div class="btn-row" style="margin-top:0;">
+          <a class="btn btn-primary" id="btnDownloadVideo" download="kantor-ai-9x16.webm">⬇️ Unduh Video</a>
+          <button class="btn btn-pink" id="btnShareTikTok">📤 Bagikan ke TikTok</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW: ARCHIVE -->
+  <section id="viewArchive" class="view">
+    <div class="card" style="padding:10px;">
+      <div style="font-weight:800; font-size:13px;">Arsip Proyek &amp; Keputusan CEO/Owner</div>
+      <div class="hint" style="margin-top:2px;">Semua paket yang sudah lolos QC Direksi &amp; HRD lalu disetujui/ditolak tercatat di sini.</div>
+    </div>
+    <div id="archiveList"></div>
+  </section>
+
+  <!-- VIEW: CASH -->
+  <section id="viewCash" class="view">
+    <div class="cash-hero">
+      <div style="font-family:var(--mono); font-size:10px; color:#a7f3d0;">SALDO BERSIH STUDIO</div>
+      <div class="cash-bal" id="cashBal">Rp 0</div>
+      <div class="cash-duo">
+        <div class="cash-box"><div style="color:#6ee7b7; font-size:9px;">▲ MASUK</div><div id="cashIn" style="font-weight:800;">Rp 0</div></div>
+        <div class="cash-box"><div style="color:#fda4af; font-size:9px;">▼ KELUAR</div><div id="cashOut" style="font-weight:800;">Rp 0</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span>CATAT TRANSAKSI</span></div>
+      <div class="btn-row" style="margin-top:0;">
+        <button class="btn btn-sm btn-green" id="cTypeIn">▲ Masuk</button>
+        <button class="btn btn-sm" id="cTypeOut">▼ Keluar</button>
+      </div>
+      <label class="fld-lbl" for="cAmt">Nominal (Rp)</label>
+      <input type="number" id="cAmt" inputmode="numeric" placeholder="50000">
+      <label class="fld-lbl" for="cDesc">Keterangan</label>
+      <input type="text" id="cDesc" placeholder="Contoh: Kuota Wi-Fi / Fee konten">
+      <button class="btn btn-primary" style="margin-top:9px;" id="btnAddCash">Simpan Kas</button>
+    </div>
+    <div id="cashList"></div>
+  </section>
+
+  <!-- VIEW: SETTINGS / LIVE AI / SOUND -->
+  <section id="viewSettings" class="view">
+    <div class="card">
+      <div class="card-title"><span>⚙️ IDENTITAS KANTOR</span></div>
+      <label class="fld-lbl" for="sOffice">Nama Kantor</label>
+      <input type="text" id="sOffice" maxlength="30">
+      <label class="fld-lbl" for="sOwner">Panggilan CEO / Owner</label>
+      <input type="text" id="sOwner" maxlength="20">
+      <button class="btn btn-primary" style="margin-top:9px;" id="btnSaveId">Simpan Identitas</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>🤖 KONEKSI AI SUNGGUHAN (OPSIONAL)</span></div>
+      <div class="hint" style="margin-top:0; margin-bottom:8px;">
+        Kosongkan untuk memakai <b>Mode Otomatis Template (gratis &amp; offline)</b>. Jika aktif, Direksi, HRD &amp; 6 staf akan menjawab berantai lewat Gemini API.
+      </div>
+      <label style="display:flex; align-items:center; gap:8px; font-weight:700; font-size:13px; margin-bottom:6px; cursor:pointer;">
+        <input type="checkbox" id="sUseLiveAI" style="width:18px; height:18px;">
+        Aktifkan Mode AI Sungguhan (Gemini API)
+      </label>
+
+      <label class="fld-lbl" for="sApiKey">API Key Gemini (tersimpan lokal di HP ini saja)</label>
+      <input type="password" id="sApiKey" placeholder="Tempel API Key...">
+
+      <label class="fld-lbl" for="sModelId">ID Model Gemini Aktif</label>
+      <input type="text" id="sModelId" placeholder="Contoh: gemini-3.8-flash">
+      <div class="model-chips">
+        <button class="preset-chip mono" type="button" data-model-preset="gemini-3.8-flash">gemini-3.8-flash</button>
+        <button class="preset-chip mono" type="button" data-model-preset="gemini-4-hydrogen">gemini-4-hydrogen</button>
+        <button class="preset-chip mono" type="button" data-model-preset="gemini-3.5-flash-lite">gemini-3.5-flash-lite</button>
+      </div>
+
+      <label class="fld-lbl" for="sThinkingLevel">Thinking Level (Penghemat Kuota Token)</label>
+      <select id="sThinkingLevel">
+        <option value="minimal">minimal — Paling ringan &amp; hemat kuota</option>
+        <option value="low">low — Rendah (disarankan, cepat &amp; hemat)</option>
+        <option value="medium">medium — Sedang (seimbang)</option>
+        <option value="high">high — Tinggi (penalaran dalam, boros token)</option>
+        <option value="default">Bawaan Model (jangan kirim thinkingConfig)</option>
+      </select>
+
+      <div class="btn-row">
+        <button class="btn btn-green btn-sm" id="btnSaveAI">Simpan Koneksi</button>
+        <button class="btn btn-danger btn-sm" id="btnClearKey">Hapus Key</button>
+      </div>
+      <button class="btn btn-primary" style="margin-top:7px;" id="btnTestAI">🔌 Tes Koneksi Gemini</button>
+      <div class="test-box" id="aiTestResult"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>🔊 EFEK SUARA NOTIFIKASI (WEB AUDIO)</span></div>
+      <label style="display:flex; align-items:center; gap:8px; font-weight:700; font-size:13px; cursor:pointer;">
+        <input type="checkbox" id="sSoundEnabled" style="width:18px; height:18px;">
+        Aktifkan suara saat estafet &amp; lapor CEO/Owner
+      </label>
+      <label class="fld-lbl" for="sSoundVol">Volume Suara</label>
+      <div class="range-row">
+        <input type="range" id="sSoundVol" min="0" max="100" step="5" value="70">
+        <span class="range-val" id="sSoundVolVal">70%</span>
+      </div>
+      <div class="btn-row three">
+        <button class="btn btn-sm" id="btnTestSndHandoff">Estafet</button>
+        <button class="btn btn-sm btn-amber" id="btnTestSndOwner">Lapor</button>
+        <button class="btn btn-sm btn-green" id="btnTestSndApprove">Setuju</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>💾 BACKUP &amp; RESET</span></div>
+      <div class="btn-row">
+        <button class="btn btn-green btn-sm" id="btnExportJson">Unduh JSON</button>
+        <button class="btn btn-primary btn-sm" id="btnCopyJson">Salin JSON</button>
+      </div>
+      <label class="fld-lbl" for="sImportText">Pulihkan dari teks JSON backup</label>
+      <textarea id="sImportText" placeholder='{"officeName": ...}' style="font-family:var(--mono); font-size:11px;"></textarea>
+      <div class="btn-row">
+        <button class="btn btn-amber btn-sm" id="btnImportJson">Pulihkan</button>
+        <button class="btn btn-danger btn-sm" id="btnResetAll">Reset Semua</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- Bottom Navigation -->
+<nav class="bottom-nav">
+  <div class="nav-inner">
+    <button class="nav-btn active" data-view="Office"><span class="ico">🏢</span><span>Kantor</span></button>
+    <button class="nav-btn" data-view="Review"><span class="ico">✅</span><span>ACC CEO</span><span class="nav-badge" id="navBadgeReview">!</span></button>
+    <button class="nav-btn" data-view="Studio"><span class="ico">🎬</span><span>Video</span></button>
+    <button class="nav-btn" data-view="Archive"><span class="ico">📁</span><span>Arsip</span></button>
+    <button class="nav-btn" data-view="Cash"><span class="ico">💰</span><span>Kas</span></button>
+    <button class="nav-btn" data-view="Settings"><span class="ico">⚙️</span><span>Atur</span></button>
+  </div>
+</nav>
+
+<!-- Employee Inspect Modal -->
+<div class="modal-bg" id="empModal">
+  <div class="modal-sheet">
+    <div class="card-title" style="font-size:13px; margin-bottom:6px;">
+      <span id="emTitle">Detail Karyawan</span>
+      <button class="mini-btn" id="emClose">✕</button>
+    </div>
+    <div id="emBody"></div>
+  </div>
+</div>
+
+<!-- Revision Modal -->
+<div class="modal-bg" id="revModal">
+  <div class="modal-sheet">
+    <div class="card-title" style="font-size:13px;">
+      <span>🔁 Instruksi Revisi CEO / Owner</span>
+      <button class="mini-btn" id="revClose">✕</button>
+    </div>
+    <label class="fld-lbl" for="revEmp">Kembalikan ke divisi (lewat Wadir &amp; HRD)</label>
+    <select id="revEmp">
+      <option value="periset">Raka · Staf Periset (Div. Riset)</option>
+      <option value="penulis">Sinta · Staf Penulis (Div. Kreatif)</option>
+      <option value="visual">Bima · Staf Visual (Div. Produksi)</option>
+      <option value="animator">Yoga · Staf Animator (Div. Produksi)</option>
+      <option value="video">Rani · Staf Video Editor (Div. Produksi)</option>
+      <option value="admin">Dina · Staf Admin &amp; Kas (Div. Ops)</option>
+    </select>
+    <label class="fld-lbl" for="revNote">Catatan revisi CEO / Owner</label>
+    <textarea id="revNote" placeholder="Contoh: Perkuat hook 3 detik pertama &amp; rapikan transisi adegan..."></textarea>
+    <label style="display:flex; align-items:center; gap:8px; margin-top:8px; font-size:12.5px; cursor:pointer;">
+      <input type="checkbox" id="revCascade" checked style="width:17px; height:17px;">
+      Estafet ulang divisi di bawahnya, QC Direksi &amp; HRD otomatis
+    </label>
+    <div class="btn-row">
+      <button class="btn" id="revCancel">Batal</button>
+      <button class="btn btn-amber" id="revSend">Kirim Revisi</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toastEl"></div>
+
+<script>
+(() => {
+  const STORE_KEY = 'kantor_ai_3d_v2';
+  const STAFF_ORDER = ['periset', 'penulis', 'visual', 'animator', 'video', 'admin'];
+  const REVIEW_TABS = ['periset', 'penulis', 'visual', 'animator', 'video', 'admin', 'qc', 'hrd'];
+
+  const ROLE_INFO = {
+    periset:  { name: 'Raka',  role: 'Staf Periset',   dept: 'Mgr. Riset',      color: '#38bdf8', shirt: '#0284c7', hair: '#1e293b', skin: '#f5cfa0', desk: { x: -2.5, z: -2.1 }, seat: { x: -2.5, z: -3.02 }, handoff: { x: -1.4, z: -2.1 } },
+    penulis:  { name: 'Sinta', role: 'Staf Penulis',   dept: 'Mgr. Kreatif',    color: '#fbbf24', shirt: '#d97706', hair: '#5c3317', skin: '#f7d4b0', desk: { x: 1.9,  z: -2.1 }, seat: { x: 1.9,  z: -3.02 }, handoff: { x: 0.8,  z: -2.1 } },
+    visual:   { name: 'Bima',  role: 'Staf Visual',    dept: 'Mgr. Produksi',   color: '#c084fc', shirt: '#6d28d9', hair: '#3b0764', skin: '#f2c295', desk: { x: -2.5, z: 0.9 },  seat: { x: -2.5, z: -0.02 }, handoff: { x: -1.4, z: 0.9 } },
+    animator: { name: 'Yoga',  role: 'Staf Animator',  dept: 'Mgr. Produksi',   color: '#f472b6', shirt: '#be185d', hair: '#1f2937', skin: '#f3c7a1', desk: { x: -0.35, z: -0.6 }, seat: { x: -0.35, z: -1.52 }, handoff: { x: 0.55, z: -0.6 } },
+    video:    { name: 'Rani',  role: 'Staf Video',     dept: 'Mgr. Produksi',   color: '#2dd4bf', shirt: '#0f766e', hair: '#27272a', skin: '#f7d4b0', desk: { x: 1.9,  z: 0.9 },  seat: { x: 1.9,  z: -0.02 }, handoff: { x: 0.8,  z: 0.9 } },
+    admin:    { name: 'Dina',  role: 'Staf Admin/Kas', dept: 'Mgr. Operasional',color: '#34d399', shirt: '#047857', hair: '#1f2937', skin: '#f6d0ab', desk: { x: 1.9,  z: 2.5 },  seat: { x: 1.9,  z: 1.65 },  handoff: { x: 0.9,  z: 2.5 } }
+  };
+
+  const EXEC_INFO = {
+    qc:   { name: 'Hendra', role: 'Direktur Utama (QC)', dept: 'Direksi', color: '#f59e0b' },
+    wadir:{ name: 'Nadia',  role: 'Wakil Direktur Ops',  dept: 'Direksi', color: '#a78bfa' },
+    hrd:  { name: 'Tegar',  role: 'HRD & SOP',           dept: 'SDM',     color: '#60a5fa' }
+  };
+
+  const OWNER_DESK = { x: -0.45, z: 3.55 };
+  const OWNER_FRONT = { x: -0.45, z: 2.52 };
+  const PANTRY_POS = { x: 3.65, z: -3.2 };
+  const SOFA_POS = { x: 3.7, z: 1.8 };
+  const SERVER_POS = { x: -4.15, z: -0.35 };
+
+  const IDLE_SPOTS = [
+    { x: 3.1, z: -2.8, label: 'Ambil kopi ☕', look: Math.PI * 0.45 },
+    { x: 3.1, z: 1.5,  label: 'Cek jadwal Wadir', look: -Math.PI * 0.5 },
+    { x: -3.4, z: -0.3, label: 'Cek server AI', look: -Math.PI * 0.5 },
+    { x: -0.4, z: 1.8,  label: 'Sinkronisasi QC', look: 0 }
+  ];
+
+  const DEFAULT_SLIDES = [
+    '[HOOK] Semua orang cuma lihat hasil akhirnya, padahal awalnya penuh drama.',
+    '---',
+    '[PERJUANGAN] Mulai pelan dari alat seadanya, tetap jalan langkah demi langkah dari HP.',
+    '---',
+    '[PENUTUP] Yang penting jangan berhenti. Menurutmu bagian mana yang paling relate?'
+  ].join('\n');
+
+  function defaultData() {
+    return {
+      officeName: 'KANTOR AI 3D',
+      ownerName: 'CEO / Owner',
+      useLiveAI: false,
+      apiKey: '',
+      modelId: '',
+      thinkingLevel: 'low',
+      soundEnabled: true,
+      soundVolume: 0.7,
+      vsFontStyle: 'modern',
+      vsTheme: 'neon',
+      vsDuration: '3.5',
+      vsTextPos: 'center',
+      vsRes: '720',
+      vsWatermark: '@kantorai',
+      vsShowTag: true,
+      vsBuiltInMusic: true,
+      vsAudioVol: 65,
+      vsSlidesText: DEFAULT_SLIDES,
+      vsCaption: 'Mulai dari yang ada dulu, yang penting jalan terus. #kontenkreator #ceritaharian #inspirasi #tiktokindonesia',
+      nextArchId: 1,
+      nextTxId: 2,
+      activeJob: null,
+      archives: [],
+      txs: [{ id: 1, type: 'out', amount: 100000, desc: 'Kuota / Wi-Fi studio (contoh)', date: todayStr() }],
+      logs: [{ time: nowTime(), color: '#34d399', msg: 'Struktur aktif: Dirut (QC), Wadir, HRD & 6 staf siap. CEO/Owner tinggal ACC.' }]
+    };
+  }
+
+  function todayStr() { const d = new Date(); return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`; }
+  function nowTime() { const d = new Date(); return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; }
+  function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function fmtRp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
+
+  function loadData() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return defaultData();
+      const parsed = JSON.parse(raw);
+      const base = defaultData();
+      const merged = Object.assign(base, parsed);
+      if (parsed.activeJob) {
+        merged.activeJob.outputs = Object.assign({ periset:'', penulis:'', visual:'', animator:'', video:'', admin:'', qc:'', hrd:'' }, parsed.activeJob.outputs || {});
+      }
+      return merged;
+    } catch (e) { return defaultData(); }
+  }
+
+  let data = loadData();
+  let currentView = 'Office';
+  let cashType = 'in';
+  let reviewTab = 'penulis';
+  let toastTimer = null;
+
+  if (data.activeJob && data.activeJob.status === 'running') {
+    data.activeJob.status = 'approval';
+    data.activeJob.stage = 'approval';
+    saveData();
+  }
+
+  function saveData() { try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); } catch (e) {} }
+  function addLog(msg, color = '#38bdf8') { data.logs.unshift({ time: nowTime(), color, msg }); if (data.logs.length > 40) data.logs.length = 40; saveData(); renderLogs(); }
+  function toast(msg) { const el = document.getElementById('toastEl'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2500); }
+
+  // ===== WEB AUDIO =====
+  let audioCtx = null;
+  function ensureAudioCtx() { try { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; if (!audioCtx) audioCtx = new AC(); if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {}); return audioCtx; } catch (e) { return null; } }
+  function unlockAudio() { ensureAudioCtx(); }
+  function playTone(ac, freq, startOffset, duration, type = 'sine', peakGain = 0.16) {
+    const vol = Math.max(0, Math.min(1, Number(data.soundVolume ?? 0.7))); if (vol <= 0) return;
+    const t0 = ac.currentTime + startOffset, osc = ac.createOscillator(), gain = ac.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(freq, t0);
+    gain.gain.setValueAtTime(0.0001, t0); gain.gain.linearRampToValueAtTime(peakGain * vol, t0 + 0.015); gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+    osc.connect(gain); gain.connect(ac.destination); osc.start(t0); osc.stop(t0 + duration + 0.02);
+  }
+  function playSound(kind, force = false) {
+    if (!force && !data.soundEnabled) return; const ac = ensureAudioCtx(); if (!ac) return;
+    try {
+      if (kind === 'start') { playTone(ac, 440, 0, 0.11, 'triangle', 0.12); playTone(ac, 587.33, 0.09, 0.14, 'triangle', 0.14); }
+      else if (kind === 'handoff') { playTone(ac, 659.25, 0, 0.14, 'triangle', 0.16); playTone(ac, 880, 0.1, 0.24, 'sine', 0.18); }
+      else if (kind === 'owner') { playTone(ac, 523.25, 0, 0.18, 'triangle', 0.17); playTone(ac, 659.25, 0.11, 0.18, 'triangle', 0.17); playTone(ac, 783.99, 0.22, 0.2, 'triangle', 0.18); playTone(ac, 1046.5, 0.34, 0.42, 'sine', 0.2); }
+      else if (kind === 'approve') { playTone(ac, 523.25, 0, 0.14, 'triangle', 0.15); playTone(ac, 659.25, 0.07, 0.18, 'triangle', 0.15); playTone(ac, 783.99, 0.14, 0.26, 'sine', 0.16); playTone(ac, 1046.5, 0.21, 0.45, 'sine', 0.18); }
+      else if (kind === 'reject') { playTone(ac, 392, 0, 0.16, 'triangle', 0.14); playTone(ac, 293.66, 0.13, 0.28, 'sine', 0.14); }
+      else if (kind === 'error') { playTone(ac, 246.94, 0, 0.14, 'sawtooth', 0.07); playTone(ac, 196, 0.14, 0.22, 'sawtooth', 0.06); }
+    } catch (e) {}
+  }
+  function updateSoundBtn() { const b = document.getElementById('btnToggleSound'); if (!b) return; b.textContent = data.soundEnabled ? '🔊' : '🔇'; b.classList.toggle('muted', !data.soundEnabled); }
+
+  // ===== 3D ENGINE =====
+  const canvas = document.getElementById('office3d'), ctx = canvas.getContext('2d');
+  let camYaw = 0.72, camPitch = 0.56, camZoom = 1.0, autoOrbit = false, simSpeed = 1, baseScale = 29, cx = 0, cy = 0, lastPointer = null, dragDist = 0;
+  let screenHits = [], particles = [], confetti = [], simTime = 0, lastFrame = performance.now(), pipelineAbort = 0;
+
+  const actors = STAFF_ORDER.map((id, idx) => {
+    const info = ROLE_INFO[id];
+    return { id, ...info, x: info.seat.x, z: info.seat.z, tx: info.seat.x, tz: info.seat.z, angle: 0, targetAngle: 0, state: 'sit_idle', carryingColor: null, bubble: ['Riset siap', 'Draft siap', 'Prompt siap', 'Motion siap', 'Cut siap', 'Kas siap'][idx], bubbleTimer: 2 + idx, idleTimer: 1.5 + idx * 1.4, walkPhase: idx * 1.1, workProgress: 0, onArrive: null };
+  });
+
+  function resizeCanvas() {
+    const rect = canvas.getBoundingClientRect(); if (rect.width < 10 || rect.height < 10) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(rect.width * dpr); canvas.height = Math.round(rect.height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    baseScale = Math.min(rect.width / 12.6, rect.height / 9.2); cx = rect.width * 0.5; cy = rect.height * 0.56;
+  }
+  function shadeHex(hex, amt) { const num = parseInt(hex.replace('#',''), 16); return `rgb(${Math.min(255,Math.max(0,((num>>16)&255)+amt))},${Math.min(255,Math.max(0,((num>>8)&255)+amt))},${Math.min(255,Math.max(0,(num&255)+amt))})`; }
+  function getViewVec() { return { x: Math.sin(camYaw)*Math.cos(camPitch), y: Math.sin(camPitch), z: Math.cos(camYaw)*Math.cos(camPitch) }; }
+  function project(x, y, z) {
+    const cosY = Math.cos(camYaw), sinY = Math.sin(camYaw), rx = x*cosY - z*sinY, rz = x*sinY + z*cosY;
+    const cosP = Math.cos(camPitch), sinP = Math.sin(camPitch), ry = y*cosP - rz*sinP, depth = y*sinP + rz*cosP;
+    const s = baseScale * camZoom * (24 / (24 - depth * 0.42));
+    return { sx: cx + rx*s, sy: cy - ry*s, depth, s };
+  }
+  function drawQuad(pts, fill, stroke = 'rgba(8,13,26,0.34)', lw = 0.9) { ctx.beginPath(); ctx.moveTo(pts[0].sx, pts[0].sy); for (let i=1;i<pts.length;i++) ctx.lineTo(pts[i].sx, pts[i].sy); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); } }
+  function drawBox(x, y, z, w, h, d, baseColor, opts = {}) {
+    const hw=w/2, hd=d/2, v=[project(x-hw,y,z-hd),project(x+hw,y,z-hd),project(x+hw,y,z+hd),project(x-hw,y,z+hd),project(x-hw,y+h,z-hd),project(x+hw,y+h,z-hd),project(x+hw,y+h,z+hd),project(x-hw,y+h,z+hd)];
+    const vv = getViewVec(), faces=[{idx:[0,3,2,1],n:[0,-1,0],s:-38},{idx:[0,1,5,4],n:[0,0,-1],s:-12},{idx:[2,3,7,6],n:[0,0,1],s:6},{idx:[3,0,4,7],n:[-1,0,0],s:-22},{idx:[1,2,6,5],n:[1,0,0],s:-4},{idx:[4,5,6,7],n:[0,1,0],s:22}];
+    const stroke = opts.noStroke ? null : (opts.stroke || 'rgba(7,11,22,0.38)');
+    for (const f of faces) if (f.n[0]*vv.x+f.n[1]*vv.y+f.n[2]*vv.z > -0.02) drawQuad(f.idx.map(i=>v[i]), opts.glow&&f.n[1]===0?opts.glow:(f.n[2]===1&&opts.frontColor?opts.frontColor:(f.n[2]===-1&&opts.backColor?opts.backColor:shadeHex(baseColor,f.s))), stroke, opts.lw||0.8);
+  }
+  function drawShadow(x, z, rx, rz, alpha = 0.36) { const c = project(x, 0.02, z); ctx.save(); ctx.fillStyle = `rgba(2,6,23,${alpha})`; ctx.beginPath(); ctx.ellipse(c.sx, c.sy, rx*c.s, rz*c.s*Math.sin(camPitch)*1.15, 0, 0, Math.PI*2); ctx.fill(); ctx.restore(); }
+  function getShiftInfo() { const h = new Date().getHours(); if (h>=5&&h<11) return {label:'SHIFT PAGI',skyTop:'#38bdf8',skyBot:'#fef08a'}; if (h>=11&&h<15) return {label:'SHIFT SIANG',skyTop:'#0ea5e9',skyBot:'#bae6fd'}; if (h>=15&&h<18) return {label:'SHIFT SORE',skyTop:'#f97316',skyBot:'#4c1d95'}; return {label:'SHIFT MALAM',skyTop:'#090e26',skyBot:'#1e1b4b'}; }
+
+  function drawFloorAndWalls() {
+    const half = 4.95;
+    drawBox(0, -0.35, 0, 10.2, 0.35, 10.2, '#18223d', { stroke: '#2c3d68', lw: 1.2 });
+    for (let gx=-4;gx<=4;gx+=1.25) for (let gz=-4;gz<=4;gz+=1.25) drawQuad([project(gx-0.62,0.01,gz-0.62),project(gx+0.62,0.01,gz-0.62),project(gx+0.62,0.01,gz+0.62),project(gx-0.62,0.01,gz+0.62)], (Math.round(gx)+Math.round(gz))%2===0?'#1d2948':'#18233f', 'rgba(148,163,184,0.06)', 0.6);
+    drawQuad([project(-1.6,0.025,2.35),project(0.7,0.025,2.35),project(0.7,0.025,4.45),project(-1.6,0.025,4.45)], 'rgba(120,53,15,0.42)', 'rgba(251,191,36,0.48)', 1.2);
+    const vv = getViewVec(), shift = getShiftInfo();
+    if (vv.z > 0.02) {
+      drawBox(0,0,-half-0.14,10.3,2.9,0.28,'#233154');
+      [-2.3,1.8].forEach(wx => { const wPts=[project(wx-1.2,1.0,-half+0.02),project(wx+1.2,1.0,-half+0.02),project(wx+1.2,2.3,-half+0.02),project(wx-1.2,2.3,-half+0.02)]; const grad=ctx.createLinearGradient(wPts[0].sx,wPts[3].sy,wPts[0].sx,wPts[0].sy); grad.addColorStop(0,shift.skyTop); grad.addColorStop(1,shift.skyBot); drawQuad(wPts,grad,'#64748b',2); });
+      drawQuad([project(-1.25,1.35,-half+0.03),project(0.55,1.35,-half+0.03),project(0.55,2.15,-half+0.03),project(-1.25,2.15,-half+0.03)],'#091124','#f59e0b',1.4);
+      const bc = project(-0.35,1.75,-half+0.05); ctx.fillStyle='#fbbf24'; ctx.font=`800 ${Math.max(7,Math.round(bc.s*0.24))}px monospace`; ctx.textAlign='center'; ctx.fillText('QC · WADIR · HRD',bc.sx,bc.sy+3);
+    }
+    if (vv.z < -0.02) drawBox(0,0,half+0.14,10.3,2.9,0.28,'#202d4e');
+    if (vv.x > 0.02) drawBox(-half-0.14,0,0,0.28,2.9,10.3,'#1f2b49');
+    if (vv.x < -0.02) drawBox(half+0.14,0,0,0.28,2.9,10.3,'#1f2b49');
+  }
+
+  function drawDeskProp(actor) {
+    const { x, z } = actor.desk, working = actor.state === 'sit_work';
+    drawShadow(x,z,0.95,0.6,0.34);
+    drawBox(x,0.72,z,1.52,0.11,0.78,'#78563c');
+    drawBox(x,0.74,z+0.39,1.48,0.05,0.04,actor.color,{noStroke:true});
+    drawBox(x,0.96,z-0.06,0.52,0.34,0.07,'#0f172a',{backColor:working?actor.color:shadeHex(actor.color,-90)});
+    drawBox(actor.seat.x,0.4,actor.seat.z,0.48,0.08,0.48,'#1e293b');
+  }
+
+  function drawOwnerDesk() {
+    const { x, z } = OWNER_DESK, waiting = data.activeJob && data.activeJob.status === 'approval';
+    drawShadow(x,z,1.3,0.7,0.4);
+    drawBox(x,0.78,z,2.18,0.13,0.92,'#7c3f1d');
+    drawBox(x,0.8,z+0.46,2.12,0.08,0.04,waiting?'#fb7185':'#fbbf24',{noStroke:true});
+    drawBox(x,0.55,z+0.66,0.5,0.6,0.32,'#f59e0b'); drawBox(x,1.15,z+0.66,0.38,0.36,0.36,'#f6d0ab');
+    const topP = project(x, 2.25 + (waiting?Math.sin(simTime*5)*0.16:0), z+0.1);
+    screenHits.push({ type:'owner', sx:topP.sx, sy:topP.sy+26, r:42 });
+    return () => {
+      ctx.save();
+      const txt = waiting ? '! ACC CEO / OWNER' : `CEO · ${data.ownerName.toUpperCase()}`;
+      ctx.font = waiting ? '800 11px monospace' : '700 9px monospace';
+      const tw = ctx.measureText(txt).width + 12;
+      ctx.fillStyle = waiting ? '#e11d48' : 'rgba(15,23,42,0.84)'; ctx.strokeStyle = waiting ? '#fde68a' : 'rgba(251,191,36,0.6)';
+      roundRect(ctx, topP.sx-tw/2, topP.sy-13, tw, 20, 5); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = waiting ? '#fff' : '#fde68a'; ctx.textAlign = 'center'; ctx.fillText(txt, topP.sx, topP.sy);
+      ctx.restore();
+    };
+  }
+
+  function drawCharacter3D(a) {
+    const isMoving = a.state==='walk'||a.state==='carry', isSitting = a.state==='sit_idle'||a.state==='sit_work', isWorking = a.state==='sit_work';
+    const bob = isMoving ? Math.abs(Math.sin(a.walkPhase))*0.08 : (isWorking?Math.sin(simTime*14)*0.02:0);
+    const cosA = Math.cos(a.angle), sinA = Math.sin(a.angle);
+    const localToWorld = (lx,lz) => ({ x:a.x+lx*cosA+lz*sinA, z:a.z-lx*sinA+lz*cosA });
+    drawShadow(a.x,a.z,0.34,0.3,0.36);
+    const hipY = isSitting ? 0.36 : 0.42+bob;
+    drawBox(a.x,hipY,a.z,0.4,0.5,0.26,a.shirt);
+    if (a.carryingColor) { const fp=localToWorld(0,0.32); drawBox(fp.x,hipY+0.22,fp.z,0.32,0.2,0.1,a.carryingColor,{stroke:'#fff',lw:1}); }
+    const headY = hipY+0.5;
+    drawBox(a.x,headY,a.z,0.34,0.34,0.32,a.skin); drawBox(a.x,headY+0.22,a.z,0.36,0.15,0.34,a.hair);
+    const headScreen = project(a.x,headY+0.54,a.z), bodyScreen = project(a.x,headY-0.1,a.z);
+    screenHits.push({ type:'emp', id:a.id, sx:bodyScreen.sx, sy:bodyScreen.sy, r:28 });
+    return () => {
+      ctx.save();
+      const label = `${a.name}·${a.role.replace('Staf ','')}`; ctx.font='800 8.5px monospace';
+      const lw = ctx.measureText(label).width+8;
+      ctx.fillStyle='rgba(8,13,26,0.84)'; ctx.strokeStyle=a.color; ctx.lineWidth=1.1;
+      roundRect(ctx,headScreen.sx-lw/2,headScreen.sy-7,lw,14,4); ctx.fill(); ctx.stroke();
+      ctx.fillStyle='#fff'; ctx.textAlign='center'; ctx.fillText(label,headScreen.sx,headScreen.sy+2.5);
+      if (a.bubble && (a.state==='sit_work'||a.state==='carry'||a.bubbleTimer>0)) {
+        const bt = a.bubble.length>20?a.bubble.slice(0,19)+'…':a.bubble;
+        ctx.font='700 8.5px sans-serif'; const bw=ctx.measureText(bt).width+10;
+        ctx.fillStyle='#0f172a'; ctx.strokeStyle=a.color; roundRect(ctx,headScreen.sx-bw/2,headScreen.sy-26,bw,15,4); ctx.fill(); ctx.stroke();
+        ctx.fillStyle='#f8fafc'; ctx.fillText(bt,headScreen.sx,headScreen.sy-15.5);
+      }
+      ctx.restore();
+    };
+  }
+
+  function roundRect(tCtx,x,y,w,h,r){tCtx.beginPath();tCtx.moveTo(x+r,y);tCtx.lineTo(x+w-r,y);tCtx.quadraticCurveTo(x+w,y,x+w,y+r);tCtx.lineTo(x+w,y+h-r);tCtx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);tCtx.lineTo(x+r,y+h);tCtx.quadraticCurveTo(x,y+h,x,y+h-r);tCtx.lineTo(x,y+r);tCtx.quadraticCurveTo(x,y,x+r,y);tCtx.closePath();}
+  function spawnSpark(x,y,z,color){particles.push({x,y,z,vy:0.9+Math.random()*0.6,life:1,color});}
+  function spawnCelebration(){for(let i=0;i<32;i++)confetti.push({x:OWNER_DESK.x+(Math.random()-0.5)*2.4,y:2.2+Math.random()*1.2,z:OWNER_DESK.z+(Math.random()-0.5)*1.8,vx:(Math.random()-0.5)*1.8,vy:1.6+Math.random()*1.6,vz:(Math.random()-0.5)*1.8,life:2.2+Math.random(),color:['#38bdf8','#fbbf24','#c084fc','#34d399','#fb7185'][i%5]});}
+  function sendActorTo(actor,tx,tz,mode,opts={}){actor.tx=tx;actor.tz=tz;actor.state=mode;actor.carryingColor=opts.carry||null;if(opts.bubble){actor.bubble=opts.bubble;actor.bubbleTimer=opts.bubbleSec||5;}actor.onArrive=opts.onArrive||null;}
+
+  function updateActors(dt) {
+    const moveSpd = 2.0 * simSpeed;
+    actors.forEach(a => {
+      if (a.bubbleTimer>0 && a.state!=='sit_work') a.bubbleTimer-=dt;
+      if (a.state==='walk'||a.state==='carry') {
+        const dx=a.tx-a.x, dz=a.tz-a.z, dist=Math.hypot(dx,dz);
+        if (dist>0.08) { const step=Math.min(dist,moveSpd*dt); a.x+=(dx/dist)*step; a.z+=(dz/dist)*step; a.targetAngle=Math.atan2(dx,dz); a.walkPhase+=dt*10*simSpeed; }
+        else { a.x=a.tx; a.z=a.tz; a.carryingColor=null; const cb=a.onArrive; a.onArrive=null; if(cb)cb(); else{a.state='stand_idle';a.idleTimer=2.5+Math.random()*2.5;} }
+      } else if (a.state==='sit_work') { a.targetAngle=0; if(Math.random()<dt*4) spawnSpark(a.desk.x+(Math.random()-0.5)*0.5,1.25,a.desk.z,a.color); }
+      else {
+        a.idleTimer-=dt;
+        if (a.idleTimer<=0 && !a.onArrive) {
+          const spot = IDLE_SPOTS[Math.floor(Math.random()*IDLE_SPOTS.length)];
+          sendActorTo(a,spot.x+(Math.random()-0.5)*0.4,spot.z+(Math.random()-0.5)*0.4,'walk',{bubble:spot.label,bubbleSec:3.5,onArrive:()=>{a.state='stand_idle';a.targetAngle=spot.look;a.idleTimer=3+Math.random()*3;}});
+        }
+      }
+      const diff=((a.targetAngle-a.angle+Math.PI*3)%(Math.PI*2))-Math.PI; a.angle+=diff*Math.min(1,dt*8);
+    });
+    particles=particles.filter(p=>{p.y+=p.vy*dt;p.life-=dt*1.1;return p.life>0;});
+    confetti=confetti.filter(c=>{c.x+=c.vx*dt;c.y+=c.vy*dt;c.z+=c.vz*dt;c.vy-=4.2*dt;c.life-=dt;return c.life>0&&c.y>=0;});
+  }
+
+  function renderFrame(now) {
+    const dt = Math.min(0.05,(now-lastFrame)/1000); lastFrame=now; simTime+=dt; updateActors(dt);
+    if (currentView==='Office' && !vsRendering) {
+      if (autoOrbit) camYaw += dt*0.38;
+      const w=canvas.clientWidth, h=canvas.clientHeight;
+      if (w>10&&h>10) {
+        ctx.clearRect(0,0,w,h); screenHits=[]; drawFloorAndWalls();
+        const queue=[], labels=[];
+        actors.forEach(a=>{queue.push({d:project(a.desk.x,a.desk.z,0).depth,fn:()=>drawDeskProp(a)});});
+        queue.push({d:project(OWNER_DESK.x,0,OWNER_DESK.z+0.1).depth,fn:()=>{labels.push(drawOwnerDesk());}});
+        actors.forEach(a=>{queue.push({d:project(a.x,0,a.z).depth,fn:()=>{labels.push(drawCharacter3D(a));}});});
+        queue.sort((p,q)=>p.d-q.d); queue.forEach(it=>it.fn());
+        particles.forEach(p=>{const pp=project(p.x,p.y,p.z);ctx.save();ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.color;ctx.fillRect(pp.sx-2,pp.sy-2,4,4);ctx.restore();});
+        confetti.forEach(c=>{const pp=project(c.x,c.y,c.z);ctx.save();ctx.fillStyle=c.color;ctx.fillRect(pp.sx-3,pp.sy-3,6,4);ctx.restore();});
+        labels.forEach(fn=>{if(fn)fn();});
+      }
+    }
+    requestAnimationFrame(renderFrame);
+  }
+
+  // ===== GEMINI REST API =====
+  function formatTokenInfo(u){if(!u)return'';const b=[];if(typeof u.promptTokenCount==='number')b.push(`in ${u.promptTokenCount}`);if(typeof u.candidatesTokenCount==='number')b.push(`out ${u.candidatesTokenCount}`);return b.length?`Token: ${b.join(' · ')}`:'';}
+  function explainApiError(err){const s=err.status;if(s===401)return'API 401 — Kunci belum aktif/valid.';if(s===403)return'API 403 — Akses ditolak.';if(s===404)return'API 404 — ID Model tidak ditemukan.';if(s===429)return'API 429 — Kuota penuh.';if(s===400&&/thinking/i.test(err.message))return'API 400 — Pilih Bawaan Model.';return err.message||'Gagal terhubung ke Gemini.';}
+
+  async function requestGemini(promptText, opts = {}) {
+    const apiKey = (opts.apiKey ?? data.apiKey).trim(), modelId = (opts.modelId ?? data.modelId).trim(), thinkingLevel = opts.thinkingLevel ?? data.thinkingLevel ?? 'low';
+    const payload = { contents: [{ parts: [{ text: promptText }] }] };
+    const genCfg = {}; if (opts.maxOutputTokens) genCfg.maxOutputTokens = opts.maxOutputTokens; if (thinkingLevel && thinkingLevel !== 'default') genCfg.thinkingConfig = { thinkingLevel };
+    if (Object.keys(genCfg).length) payload.generationConfig = genCfg;
+    const t0 = performance.now();
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent`, { method:'POST', headers:{'Content-Type':'application/json','x-goog-api-key':apiKey}, body:JSON.stringify(payload) });
+    const latency = Math.round(performance.now() - t0);
+    if (!res.ok) { const rawErr = await res.text().catch(()=>''); let detail = rawErr; try{detail=JSON.parse(rawErr)?.error?.message||rawErr;}catch(e){} const err=new Error(String(detail).slice(0,180)); err.status=res.status; err.latency=latency; throw err; }
+    const json = await res.json();
+    const parts = json?.candidates?.[0]?.content?.parts || [];
+    const text = parts.filter(p=>!p.thought&&typeof p.text==='string').map(p=>p.text).join('').trim() || parts.map(p=>p.text||'').join('').trim();
+    if (!text) { const err=new Error('Respons kosong'); err.status=200; err.latency=latency; throw err; }
+    return { text, latency, usage: json?.usageMetadata||null, modelId, thinkingLevel };
+  }
+
+  async function testGeminiConnection() {
+    unlockAudio();
+    const apiKey=document.getElementById('sApiKey').value.trim(), modelId=document.getElementById('sModelId').value.trim(), thinkingLevel=document.getElementById('sThinkingLevel').value;
+    const box=document.getElementById('aiTestResult'), btn=document.getElementById('btnTestAI');
+    const show=(cls,msg)=>{box.className=`test-box show ${cls}`;box.textContent=msg;};
+    if (!apiKey||!modelId){show('warn','Isi API Key & ID Model dulu.');playSound('error');return;}
+    btn.disabled=true; btn.textContent='⏳ Menguji…'; show('',`Menghubungi ${modelId}…`);
+    try { const r=await requestGemini('Balas satu kata: OK',{apiKey,modelId,thinkingLevel,maxOutputTokens:256}); show('ok',`✅ BERHASIL · ${r.modelId} · ${r.latency} ms · "${r.text.slice(0,50)}"`); playSound('handoff'); }
+    catch(err){ show('err',`❌ ${explainApiError(err)}`); playSound('error'); }
+    finally{ btn.disabled=false; btn.textContent='🔌 Tes Koneksi Gemini'; }
+  }
+
+  function generateTemplateOutput(roleKey, command, revNote) {
+    const revLine = revNote ? `\n[Revisi CEO: ${revNote}]\n` : '';
+    if (roleKey==='periset') return `[RISET RAKA · MGR. RISET]${revLine}\nTopik: ${command}\n• Hook kuat: "Semua orang cuma lihat hasil akhirnya."\n• Audiens: Kreator & pembeli digital berbasis HP.`;
+    if (roleKey==='penulis') return `[NASKAH SINTA · MGR. KREATIF]${revLine}\n• 0–3 dtk (Hook): "Semua orang cuma lihat hasil akhirnya, padahal awalnya penuh drama."\n• 4–22 dtk (Konflik): Tantangan nyata & keterbatasan alat.\n• 23–40 dtk (Solusi): Konsisten langkah demi langkah.\n\nCaption: Mulai dari yang ada dulu. #kontenkreator #ceritaharian #tiktokindonesia`;
+    if (roleKey==='visual') return `[VISUAL BIMA · MGR. PRODUKSI]${revLine}\n• Scene 1: Prompt: "vertical 9:16 cinematic stylized 3D illustration, determined young Indonesian character, warm sunlight"\n• Scene 2: Prompt: "vertical 9:16 moody evening scene, working hard with humble tools, rim lighting"\n• Scene 3: Prompt: "vertical 9:16 golden hour progress scene, hopeful smile, clean framing"`;
+    if (roleKey==='animator') return `[ANIMASI YOGA · MGR. PRODUKSI]${revLine}\n• Slow zoom-in 1.03→1.12, transisi crossfade halus, micro-bounce di teks hook.`;
+    if (roleKey==='video') return `[VIDEO RANI · MGR. PRODUKSI]${revLine}\n• Format 9:16 (720/1080p), durasi 3.5 dtk/slide, musik ambient -14 LUFS.`;
+    if (roleKey==='admin') return `[ADMIN DINA · MGR. OPS]${revLine}\n• Arsip siap, jadwal rilis sore/malam, estimasi biaya Rp 0.`;
+    if (roleKey==='qc') return `LOLOS QC DIREKTUR UTAMA (Hendra) & WADIR (Nadia): Konsistensi cerita, visual 9:16, dan CTA layak naik ke meja CEO/Owner.`;
+    return `SOP & HRD (Tegar): Beban 6 staf seimbang. Catatan revisi otomatis disematkan ke brief divisi.`;
+  }
+
+  async function callRoleAI(roleKey, command, prevContext, revNote) {
+    const useLive = data.useLiveAI && data.apiKey.trim() && data.modelId.trim();
+    if (!useLive) return generateTemplateOutput(roleKey, command, revNote);
+    const prompt = `Peran: ${roleKey}. Tugas ringkas (maks 130 kata) dalam Bahasa Indonesia untuk perintah CEO: "${command}". ${prevContext ? 'Konteks: '+prevContext.slice(0,400) : ''} ${revNote ? 'Revisi: '+revNote : ''}`;
+    try { const r = await requestGemini(prompt, { thinkingLevel: data.thinkingLevel || 'low' }); return r.text; }
+    catch (err) { playSound('error'); return generateTemplateOutput(roleKey, command, revNote) + `\n(Fallback: ${explainApiError(err)})`; }
+  }
+
+  function waitMove(actor,tx,tz,mode,opts){return new Promise(resolve=>sendActorTo(actor,tx,tz,mode,{...opts,onArrive:()=>{if(opts.onArriveAfter)opts.onArriveAfter();resolve();}}));}
+  function waitWork(actor,ms){return new Promise(resolve=>{const start=performance.now(),target=ms/simSpeed;actor.state='sit_work';actor.workProgress=0;const tick=()=>{const el=performance.now()-start;actor.workProgress=Math.min(1,el/target);if(el>=target){actor.workProgress=1;resolve();}else setTimeout(tick,60);};tick();});}
+
+  async function runPipeline(command, startIdx = 0, revNote = '', cascade = true) {
+    unlockAudio(); playSound('start');
+    const myRunId = ++pipelineAbort, isAlive = () => myRunId === pipelineAbort;
+    if (!data.activeJob || (startIdx === 0 && !revNote)) {
+      data.activeJob = { id: data.nextArchId++, command, stage: STAFF_ORDER[startIdx], status: 'running', outputs: { periset:'', penulis:'', visual:'', animator:'', video:'', admin:'', qc:'', hrd:'' }, revisionNote: '', startedAt: `${todayStr()} ${nowTime()}` };
+    } else { data.activeJob.status = 'running'; data.activeJob.stage = STAFF_ORDER[startIdx]; data.activeJob.revisionNote = revNote; }
+    saveData(); updateUIState();
+
+    const endIdx = cascade ? STAFF_ORDER.length - 1 : startIdx;
+    for (let i = startIdx; i <= endIdx; i++) {
+      if (!isAlive()) return;
+      const roleKey = STAFF_ORDER[i], actor = actors.find(a => a.id === roleKey), nextActor = i < endIdx ? actors.find(a => a.id === STAFF_ORDER[i+1]) : null;
+      data.activeJob.stage = roleKey; saveData(); updateUIState();
+      addLog(`${actor.name} (${actor.role}) mengerjakan tugas…`, actor.color);
+      await waitMove(actor, actor.seat.x, actor.seat.z, 'walk', { bubble: 'Mulai kerja', bubbleSec: 3 });
+      if (!isAlive()) return;
+      const prev = i > 0 ? data.activeJob.outputs[STAFF_ORDER[i-1]] : '';
+      const [out] = await Promise.all([callRoleAI(roleKey, command, prev, i===startIdx?revNote:''), waitWork(actor, 1600)]);
+      if (!isAlive()) return;
+      data.activeJob.outputs[roleKey] = out; saveData();
+      if (nextActor) {
+        await waitMove(actor, nextActor.handoff.x, nextActor.handoff.z, 'carry', { carry: actor.color, bubble: `Oper → ${nextActor.name}`, bubbleSec: 2.5 });
+        playSound('handoff'); actor.state = 'stand_idle'; actor.idleTimer = 1.2;
+      }
+    }
+
+    // QC Direktur Utama + Wadir + HRD
+    if (!isAlive()) return;
+    data.activeJob.stage = 'qc_hrd'; saveData(); updateUIState();
+    addLog(`Dirut (QC), Wadir & HRD memeriksa paket sebelum naik ke CEO…`, '#f59e0b');
+    const [qcTxt, hrdTxt] = await Promise.all([callRoleAI('qc', command, data.activeJob.outputs.video, revNote), callRoleAI('hrd', command, data.activeJob.outputs.admin, revNote)]);
+    if (!isAlive()) return;
+    data.activeJob.outputs.qc = qcTxt; data.activeJob.outputs.hrd = hrdTxt;
+
+    const dina = actors.find(a => a.id === 'admin');
+    await waitMove(dina, OWNER_FRONT.x, OWNER_FRONT.z, 'carry', { carry: '#fbbf24', bubble: 'Siap ACC CEO!', bubbleSec: 5 });
+    dina.state = 'stand_idle'; dina.targetAngle = 0; dina.idleTimer = 10;
+
+    data.activeJob.stage = 'approval'; data.activeJob.status = 'approval'; saveData(); updateUIState();
+    playSound('owner'); addLog(`🔔 Lolos QC & HRD! Menunggu ACC CEO / Owner.`, '#fb7185');
+    toast('Paket siap di-ACC CEO / Owner!');
+  }
+
+  // ===== STUDIO RENDER 9:16 (Sama seperti sebelumnya + Salin Prompt per Scene Bima) =====
+  const VS_THEMES = {
+    neon:    { bg1:'#0b1026', bg2:'#1e1b4b', bg3:'#0c4a6e', accent:'#38bdf8', accent2:'#c084fc', tagBg:'rgba(56,189,248,0.22)', tagBorder:'#38bdf8', tagTxt:'#e0f2fe', text:'#ffffff' },
+    sunset:  { bg1:'#1f1018', bg2:'#7c2d12', bg3:'#b45309', accent:'#fbbf24', accent2:'#fb7185', tagBg:'rgba(251,191,36,0.22)', tagBorder:'#fbbf24', tagTxt:'#fef3c7', text:'#fffbeb' },
+    nature:  { bg1:'#052e16', bg2:'#064e3b', bg3:'#14532d', accent:'#34d399', accent2:'#a3e635', tagBg:'rgba(52,211,153,0.22)', tagBorder:'#34d399', tagTxt:'#d1fae5', text:'#f0fdf4' },
+    minimal: { bg1:'#09090b', bg2:'#18181b', bg3:'#27272a', accent:'#f8fafc', accent2:'#a1a1aa', tagBg:'rgba(248,250,252,0.16)', tagBorder:'rgba(248,250,252,0.55)', tagTxt:'#f8fafc', text:'#ffffff' }
+  };
+  const VS_FONTS = {
+    modern:    { family:'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif', weight:'800', scale:0.072, lineH:1.32, box:'glass', bar:'top' },
+    cinematic: { family:'Georgia,"Times New Roman",serif', weight:'700', scale:0.068, lineH:1.38, box:'none', bar:'none' },
+    minimal:   { family:'ui-monospace,"Roboto Mono",Menlo,monospace', weight:'700', scale:0.056, lineH:1.42, box:'left', bar:'left' }
+  };
+  let vsImages=[], vsAudioFile=null, vsSlideIdx=0, vsPreviewPlaying=false, vsPreviewRaf=null, vsPreviewStart=0, vsRendering=false, vsAbortFlag=false, vsActiveRecorder=null, vsRenderedBlob=null, vsRenderedUrl='', vsRenderedExt='webm', vsRenderedMime='video/webm';
+  const VS_BOKEH = Array.from({length:18},(_,i)=>({x:((i*37)%100)/100,y:((i*53)%100)/100,r:0.015+((i*19)%10)*0.0055,spd:0.012+((i*7)%6)*0.005,ph:i*1.1}));
+
+  function pickSupportedMime(){if(typeof MediaRecorder==='undefined')return null;for(const c of [{mime:'video/mp4;codecs=avc1.42E01E,mp4a.40.2',ext:'mp4',label:'MP4 (H.264)'},{mime:'video/webm;codecs=vp9,opus',ext:'webm',label:'WebM (VP9)'},{mime:'video/webm;codecs=vp8,opus',ext:'webm',label:'WebM (VP8)'},{mime:'video/webm',ext:'webm',label:'WebM'}])try{if(MediaRecorder.isTypeSupported(c.mime))return c;}catch(e){}return{mime:'',ext:'webm',label:'WebM'};}
+
+  function extractBimaScenePrompts(rawVisualText) {
+    const txt = String(rawVisualText || '').replace(/\r/g,'').trim(); if (!txt) return [];
+    const results = [], lines = txt.split('\n'); let curScene = '';
+    for (const line of lines) {
+      const tr = line.trim();
+      const sm = tr.match(/^(?:[•\-*]\s*)?(scene\s*\d+[^:]*|adegan\s*\d+[^:]*)/i);
+      if (sm) curScene = sm[1].replace(/\s*\([^)]*\)/g,'').trim();
+      const pm = tr.match(/prompt\s*:\s*(.+)$/i);
+      if (pm) { const p = pm[1].replace(/^["“]|["”]$/g,'').trim(); if (p) { results.push({ label: curScene || `Scene ${results.length+1}`, prompt: p }); curScene = ''; } }
+    }
+    return results.slice(0,8);
+  }
+
+  function renderBimaScenePrompts() {
+    const wrap = document.getElementById('vsScenePromptList'); if (!wrap) return;
+    const raw = data.activeJob?.outputs?.visual || data.archives?.[0]?.outputs?.visual || '';
+    const prompts = extractBimaScenePrompts(raw);
+    if (!prompts.length) { wrap.innerHTML = `<div class="empty" style="padding:12px;">Belum ada prompt scene dari Bima. Jalankan perintah di tab <b>Kantor</b> dulu.</div>`; return; }
+    wrap.innerHTML = prompts.map((p,i)=>`<div class="scene-prompt-card"><div class="scene-prompt-hdr"><span class="scene-prompt-lbl">${esc(p.label)}</span><button class="mini-btn" type="button" data-copy-scene="${i}" style="min-height:24px;padding:2px 8px;font-size:10px;">📋 Salin</button></div><div class="scene-prompt-txt">${esc(p.prompt)}</div></div>`).join('');
+    wrap.querySelectorAll('[data-copy-scene]').forEach(b=>b.addEventListener('click',()=>{const it=prompts[Number(b.dataset.copyScene)];if(it)copyText(it.prompt,`Prompt ${it.label} disalin!`);}));
+  }
+
+  function getSlidesFromEditor(){const parts=(data.vsSlidesText||'').replace(/\r/g,'').split(/\n?\s*---+\s*\n?/).map(s=>s.trim()).filter(Boolean);return(parts.length?parts:['Tulis teks slide di sini…']).map((chunk,i)=>{const m=chunk.match(/^\[([^\]]{1,24})\]\s*([\s\S]*)$/);return m?{tag:m[1].trim().toUpperCase(),text:m[2].trim()||chunk,idx:i}:{tag:'',text:chunk,idx:i};});}
+  function drawImageCover(tCtx,img,w,h,zoom=1,panX=0,panY=0){const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;if(!iw||!ih)return;const imgR=iw/ih,canR=w/h;let dw,dh;if(imgR>canR){dh=h*zoom;dw=dh*imgR;}else{dw=w*zoom;dh=dw/imgR;}tCtx.drawImage(img,(w-dw)/2+panX*Math.max(0,(dw-w)/2),(h-dh)/2+panY*Math.max(0,(dh-h)/2),dw,dh);}
+  function wrapSlideText(tCtx,text,maxW){const lines=[];for(const p of String(text||'').split('\n')){const words=p.trim().split(/\s+/).filter(Boolean);if(!words.length){lines.push('');continue;}let cur=words[0];for(let i=1;i<words.length;i++){const test=cur+' '+words[i];if(tCtx.measureText(test).width<=maxW)cur=test;else{lines.push(cur);cur=words[i];}}lines.push(cur);}return lines;}
+
+  function drawVideoSlideFrame(tCtx,w,h,slide,slideIdx,totalSlides,localProgress,globalTime){
+    const th=VS_THEMES[data.vsTheme||'neon']||VS_THEMES.neon, ft=VS_FONTS[data.vsFontStyle||'modern']||VS_FONTS.modern;
+    const easeOut=1-Math.pow(1-Math.min(1,localProgress/0.14),3);
+    const g=tCtx.createLinearGradient(0,0,w,h);g.addColorStop(0,th.bg1);g.addColorStop(0.55,th.bg2);g.addColorStop(1,th.bg3);tCtx.fillStyle=g;tCtx.fillRect(0,0,w,h);
+    if(vsImages.length>0){drawImageCover(tCtx,vsImages[slideIdx%vsImages.length].img,w,h,1.03+localProgress*0.09,(localProgress-0.5)*0.45*(slideIdx%2===0?1:-1),0);tCtx.fillStyle='rgba(5,8,18,0.55)';tCtx.fillRect(0,0,w,h);}
+    for(const b of VS_BOKEH){const bx=(b.x+Math.sin(globalTime*0.4+b.ph)*0.03)*w,by=((b.y-globalTime*b.spd)%1+1)%1*h;tCtx.fillStyle=`rgba(255,255,255,${0.08+0.07*Math.sin(globalTime+b.ph)})`;tCtx.beginPath();tCtx.arc(bx,by,b.r*w,0,Math.PI*2);tCtx.fill();}
+    const padX=w*0.065,barY=h*0.045,barH=Math.max(4,h*0.0055),gap=Math.max(4,w*0.012),segW=(w-padX*2-gap*(totalSlides-1))/totalSlides;
+    for(let i=0;i<totalSlides;i++){const sx=padX+i*(segW+gap);tCtx.fillStyle='rgba(255,255,255,0.24)';roundRect(tCtx,sx,barY,segW,barH,barH/2);tCtx.fill();if(i<=slideIdx){tCtx.fillStyle=th.accent;roundRect(tCtx,sx,barY,i<slideIdx?segW:segW*Math.max(0.02,Math.min(1,localProgress)),barH,barH/2);tCtx.fill();}}
+    const maxTextW=w*0.82;let fontSize=Math.round(w*ft.scale),lines=[];
+    while(fontSize>=Math.round(w*0.034)){tCtx.font=`${ft.weight} ${fontSize}px ${ft.family}`;lines=wrapSlideText(tCtx,slide.text,maxTextW);if(lines.length*(fontSize*ft.lineH)<=h*0.56)break;fontSize-=2;}
+    const lineH=fontSize*ft.lineH,blockH=lines.length*lineH,pos=data.vsTextPos||'center';
+    let startY=pos==='top'?h*0.19:(pos==='bottom'?h*0.78-blockH:(h-blockH)/2);
+    tCtx.save();tCtx.globalAlpha=easeOut;tCtx.translate(0,(1-easeOut)*h*0.03);
+    if(data.vsShowTag!==false&&slide.tag){const tagFs=Math.max(11,Math.round(w*0.032));tCtx.font=`800 ${tagFs}px monospace`;const tw=tCtx.measureText(slide.tag).width+w*0.065,thgt=tagFs*1.85,tx=ft.box==='left'?(w-maxTextW)/2:(w-tw)/2,ty=startY-thgt-h*0.025;tCtx.fillStyle=th.tagBg;tCtx.strokeStyle=th.tagBorder;roundRect(tCtx,tx,ty,tw,thgt,thgt/2);tCtx.fill();tCtx.stroke();tCtx.fillStyle=th.tagTxt;tCtx.textAlign='center';tCtx.textBaseline='middle';tCtx.fillText(slide.tag,tx+tw/2,ty+thgt/2+1);}
+    if(ft.box==='glass'){tCtx.fillStyle='rgba(8,13,26,0.42)';roundRect(tCtx,(w-maxTextW)/2-w*0.022,startY-h*0.02,maxTextW+w*0.044,blockH+h*0.04,w*0.03);tCtx.fill();}
+    else if(ft.box==='left'){tCtx.fillStyle=th.accent;roundRect(tCtx,(w-maxTextW)/2-w*0.025,startY-h*0.008,Math.max(4,w*0.01),blockH+h*0.016,4);tCtx.fill();}
+    tCtx.font=`${ft.weight} ${fontSize}px ${ft.family}`;tCtx.textAlign=ft.box==='left'?'left':'center';tCtx.textBaseline='top';tCtx.shadowColor='rgba(0,0,0,0.78)';tCtx.shadowBlur=Math.max(4,w*0.018);tCtx.fillStyle=th.text;
+    const textX=ft.box==='left'?(w-maxTextW)/2:w/2;lines.forEach((ln,i)=>tCtx.fillText(ln,textX,startY+i*lineH));tCtx.restore();
+    const wm=(data.vsWatermark||'').trim();if(wm){tCtx.save();tCtx.font=`700 ${Math.max(10,Math.round(w*0.032))}px monospace`;tCtx.textAlign='center';tCtx.fillStyle='rgba(255,255,255,0.82)';tCtx.fillText(wm,w/2,h*0.915);tCtx.restore();}
+  }
+
+  function drawCurrentPreview(){const c=document.getElementById('vsCanvas');if(!c)return;const slides=getSlidesFromEditor();if(vsSlideIdx>=slides.length)vsSlideIdx=0;if(vsSlideIdx<0)vsSlideIdx=slides.length-1;document.getElementById('vsSlideIdxTxt').textContent=`${vsSlideIdx+1}/${slides.length}`;drawVideoSlideFrame(c.getContext('2d'),c.width,c.height,slides[vsSlideIdx],vsSlideIdx,slides.length,0.55,performance.now()/1000);}
+  function stopPreviewLoop(){vsPreviewPlaying=false;if(vsPreviewRaf)cancelAnimationFrame(vsPreviewRaf);vsPreviewRaf=null;const b=document.getElementById('vsPreviewPlayBtn');if(b)b.textContent='▶ Preview';}
+  function togglePreviewPlay(){if(vsPreviewPlaying){stopPreviewLoop();drawCurrentPreview();return;}const slides=getSlidesFromEditor(),dur=Number(data.vsDuration||3.5),tot=slides.length*dur;vsPreviewPlaying=true;vsPreviewStart=performance.now();document.getElementById('vsPreviewPlayBtn').textContent='■ Berhenti';const c=document.getElementById('vsCanvas'),pCtx=c.getContext('2d');const step=(now)=>{if(!vsPreviewPlaying||currentView!=='Studio'||vsRendering){stopPreviewLoop();return;}const el=((now-vsPreviewStart)/1000)%tot,sIdx=Math.min(slides.length-1,Math.floor(el/dur));document.getElementById('vsSlideIdxTxt').textContent=`${sIdx+1}/${slides.length}`;drawVideoSlideFrame(pCtx,c.width,c.height,slides[sIdx],sIdx,slides.length,(el-sIdx*dur)/dur,el);vsPreviewRaf=requestAnimationFrame(step);};vsPreviewRaf=requestAnimationFrame(step);}
+  function renderStudioThumbnails(){const w=document.getElementById('vsThumbsWrap'),s=document.getElementById('vsThumbStrip');if(!vsImages.length){w.style.display='none';s.innerHTML='';return;}w.style.display='block';document.getElementById('vsImgCountTxt').textContent=`${vsImages.length} gambar dipilih`;s.innerHTML=vsImages.map((im,i)=>`<div class="thumb-item"><img src="${im.url}" alt="Gbr ${i+1}"><span class="thumb-idx">#${i+1}</span><button class="thumb-del" type="button" data-del-img="${im.id}">×</button></div>`).join('');s.querySelectorAll('[data-del-img]').forEach(b=>b.addEventListener('click',()=>{const id=Number(b.dataset.delImg),f=vsImages.find(x=>x.id===id);if(f)URL.revokeObjectURL(f.url);vsImages=vsImages.filter(x=>x.id!==id);renderStudioThumbnails();drawCurrentPreview();}));}
+
+  function updateStudioStatusPills(){const fmt=pickSupportedMime(),fp=document.getElementById('vsFmtPill');fp.textContent=`Format: ${fmt?fmt.label:'Tidak didukung'}`;fp.className='info-pill '+(fmt?.ext==='mp4'?'ok':'warn');const sp=document.getElementById('vsSharePill'),sec=window.isSecureContext||location.hostname==='localhost';sp.textContent=typeof navigator.share==='function'&&sec?'Share TikTok: Siap':(!sec?'Share: Butuh HTTPS':'Share: Manual');sp.className='info-pill '+(typeof navigator.share==='function'&&sec?'ok':'warn');const sl=getSlidesFromEditor(),d=Number(data.vsDuration||3.5);document.getElementById('vsTotalDurPill').textContent=`Total: ${(sl.length*d).toFixed(1)} dtk`;}
+
+  function loadSintaIntoStudio(src,notify=true){const raw=src||data.activeJob?.outputs?.penulis||'';if(!raw.trim()){if(notify)toast('Belum ada naskah Sinta aktif.');return false;}const lines=raw.split('\n').filter(l=>l.trim()&&!/^\[?NASKAH/i.test(l)&&!/^caption:/i.test(l));data.vsSlidesText=lines.slice(0,6).join('\n---\n')||DEFAULT_SLIDES;saveData();document.getElementById('vsSlidesText').value=data.vsSlidesText;vsSlideIdx=0;renderBimaScenePrompts();updateStudioStatusPills();drawCurrentPreview();if(notify)toast('Naskah Sinta dimuat ke Video!');return true;}
+
+  async function startRenderVideo(){
+    if(vsRendering)return;stopPreviewLoop();unlockAudio();if(typeof MediaRecorder==='undefined'){toast('Browser belum mendukung MediaRecorder.');return;}
+    const slides=getSlidesFromEditor(),dur=Number(data.vsDuration||3.5),tot=slides.length*dur,is1080=data.vsRes==='1080',W=is1080?1080:720,H=is1080?1920:1280;
+    const rc=document.createElement('canvas');rc.width=W;rc.height=H;const rCtx=rc.getContext('2d'),pc=document.getElementById('vsCanvas'),pCtx=pc.getContext('2d');
+    vsRendering=true;vsAbortFlag=false;document.getElementById('btnRenderVideo').disabled=true;document.getElementById('btnCancelRender').style.display='inline-flex';document.getElementById('vsProgressWrap').classList.add('show');document.getElementById('vsResultBox').classList.remove('show');
+    const fmt=pickSupportedMime(),stream=rc.captureStream(30),recorder=new MediaRecorder(stream,fmt?.mime?{mimeType:fmt.mime}:{});vsActiveRecorder=recorder;const chunks=[];recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data);};const done=new Promise(r=>recorder.onstop=r);
+    drawVideoSlideFrame(rCtx,W,H,slides[0],0,slides.length,0,0);recorder.start(250);const t0=performance.now();
+    await new Promise(resolve=>{const tick=()=>{if(vsAbortFlag){resolve();return;}const el=(performance.now()-t0)/1000,cl=Math.min(tot,el),sIdx=Math.min(slides.length-1,Math.floor(cl/dur));drawVideoSlideFrame(rCtx,W,H,slides[sIdx],sIdx,slides.length,(cl-sIdx*dur)/dur,cl);pCtx.drawImage(rc,0,0,pc.width,pc.height);const pct=Math.min(100,Math.round((cl/tot)*100));document.getElementById('vsBarFill').style.width=pct+'%';document.getElementById('vsProgPct').textContent=pct+'%';document.getElementById('vsProgLabel').textContent=`Slide ${sIdx+1}/${slides.length}`;if(el>=tot)resolve();else setTimeout(tick,33);};tick();});
+    if(recorder.state!=='inactive')try{recorder.stop();}catch(e){}await done;vsRendering=false;document.getElementById('btnRenderVideo').disabled=false;document.getElementById('btnCancelRender').style.display='none';document.getElementById('vsProgressWrap').classList.remove('show');if(vsAbortFlag){drawCurrentPreview();return;}
+    const actualMime=recorder.mimeType||fmt?.mime||'video/webm',actualExt=/mp4/i.test(actualMime)?'mp4':'webm',blob=new Blob(chunks,{type:actualMime});
+    if(vsRenderedUrl)URL.revokeObjectURL(vsRenderedUrl);vsRenderedBlob=blob;vsRenderedMime=actualMime;vsRenderedExt=actualExt;vsRenderedUrl=URL.createObjectURL(blob);
+    document.getElementById('vsOutVideo').src=vsRenderedUrl;const dl=document.getElementById('btnDownloadVideo');dl.href=vsRenderedUrl;dl.download=`kantor-ai-9x16.${actualExt}`;
+    document.getElementById('vsOutMeta').textContent=`${W}×${H} · ${tot.toFixed(1)} dtk · ${(blob.size/1048576).toFixed(2)} MB`;document.getElementById('vsResultBox').classList.add('show');playSound('approve');toast('Video selesai dirender!');
+  }
+
+  function shareVideoToTikTok(){if(!vsRenderedBlob){toast('Render video dulu!');return;}const file=new File([vsRenderedBlob],`kantor-ai-9x16.${vsRenderedExt}`,{type:vsRenderedMime});if(typeof navigator.share==='function'&&(!navigator.canShare||navigator.canShare({files:[file]}))){navigator.share({files:[file],title:data.officeName,text:document.getElementById('vsCaption').value||''}).catch(()=>{});}else toast('Gunakan tombol Unduh Video lalu upload manual ke TikTok.');}
+
+  function renderStudioView(){['vsFontStyle','vsTheme','vsDuration','vsTextPos','vsRes'].forEach(id=>document.getElementById(id).value=data[id]||document.getElementById(id).value);document.getElementById('vsWatermark').value=data.vsWatermark??'@kantorai';document.getElementById('vsShowTag').checked=data.vsShowTag!==false;document.getElementById('vsBuiltInMusic').checked=!!data.vsBuiltInMusic;const av=Math.round(Number(data.vsAudioVol??65));document.getElementById('vsAudioVol').value=av;document.getElementById('vsAudioVolVal').textContent=`${av}%`;document.getElementById('vsSlidesText').value=data.vsSlidesText||DEFAULT_SLIDES;document.getElementById('vsCaption').value=data.vsCaption||'';renderBimaScenePrompts();renderStudioThumbnails();updateStudioStatusPills();drawCurrentPreview();}
+
+  // ===== UI RENDERERS =====
+  function renderLogs(){const el=document.getElementById('logList');el.innerHTML=data.logs.length?data.logs.slice(0,14).map(l=>`<div class="log-item" style="border-left-color:${l.color}"><span class="log-time">${esc(l.time)}</span><span>${esc(l.msg)}</span></div>`).join(''):'<div style="color:#64748b">Belum ada aktivitas.</div>';}
+
+  function updateUIState(){
+    document.getElementById('officeNameHdr').textContent=data.officeName;
+    document.getElementById('ownerSubHdr').textContent=`${data.ownerName.toUpperCase()} · DIREKSI · HRD · 6 STAF`;
+    updateSoundBtn();
+    const isLive=data.useLiveAI&&data.apiKey.trim()&&data.modelId.trim(), mb=document.getElementById('modeBadge');
+    mb.textContent=isLive?`AI LIVE · ${(data.thinkingLevel||'low').toUpperCase()}`:'OTOMATIS TEMPLATE'; mb.className='mode-pill'+(isLive?' live':'');
+    const job=data.activeJob, isRunning=job?.status==='running', isWait=job?.status==='approval';
+    document.getElementById('btnRunOffice').disabled=isRunning; document.getElementById('btnTriggerDemo').disabled=isRunning;
+    document.getElementById('approvalBanner').classList.toggle('show',!!isWait); document.getElementById('navBadgeReview').classList.toggle('show',!!isWait);
+    if(isWait)document.getElementById('approvalBannerSub').textContent=job.command;
+    const pTxt=document.getElementById('pipeStateTxt'); pTxt.textContent=isRunning?'KERJA…':(isWait?'ACC CEO!':'SIAP'); pTxt.style.color=isRunning?'#fbbf24':(isWait?'#fb7185':'#34d399');
+    const idx=job?STAFF_ORDER.indexOf(job.stage):-1;
+    document.querySelectorAll('#pipeTrack .pipe-step').forEach(el=>{
+      const k=el.dataset.pstep; el.className='pipe-step'; if(!job)return;
+      if(k==='approval'){if(isWait)el.classList.add('wait');}
+      else if(k==='qc_hrd'){if(isWait)el.classList.add('done');else if(isRunning&&job.stage==='qc_hrd')el.classList.add('active');}
+      else{const ki=STAFF_ORDER.indexOf(k);if(isWait||job.stage==='qc_hrd'||ki<idx)el.classList.add('done');else if(isRunning&&ki===idx){el.classList.add('active');el.style.setProperty('--sc',ROLE_INFO[k].color);}}
+    });
+  }
+
+  function renderReviewView(){
+    const wrap=document.getElementById('reviewContainer'), job=data.activeJob;
+    if(!job){wrap.innerHTML=`<div class="empty">Belum ada paket menunggu ACC CEO / Owner.<br><br>Kirim 1 perintah di tab <b>Kantor</b>.</div>`;return;}
+    const tabs=REVIEW_TABS.map(k=>{const info=ROLE_INFO[k]||{name:EXEC_INFO[k].name,role:k.toUpperCase(),color:EXEC_INFO[k].color};return`<button class="rtab ${reviewTab===k?'active':''}" style="--rc:${info.color}" data-rtab="${k}">${info.name}<br><span style="font-size:8.5px;opacity:0.8">${k.toUpperCase()}</span></button>`;}).join('');
+    const curText=job.outputs[reviewTab]||'(Belum ada output)', isWait=job.status==='approval';
+    wrap.innerHTML=`
+      <div class="card">
+        <div class="card-title"><span>${isWait?'🔔 MENUNGGU ACC CEO / OWNER':'⏳ PROSES DIREKSI & STAF'}</span><span style="color:#fbbf24">${esc(job.startedAt)}</span></div>
+        <div style="font-weight:800;font-size:13px;">"${esc(job.command)}"</div>
+        <div class="qc-box" style="margin-top:8px;">
+          <span class="qc-badge">DIREKTUR UTAMA (QC) · WADIR</span>
+          <div>${esc(job.outputs.qc||'Menunggu audit QC…')}</div>
+          <div class="hint" style="color:#93c5fd;margin-top:4px;"><b>HRD:</b> ${esc(job.outputs.hrd||'Menunggu evaluasi SOP…')}</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="review-tabs">${tabs}</div>
+        <textarea id="reviewEditor" style="min-height:150px;font-size:13px;">${esc(curText)}</textarea>
+        <div class="btn-row">
+          <button class="btn btn-sm" id="btnCopyOneOut">📋 Salin Bagian</button>
+          <button class="btn btn-sm btn-purple" id="btnSendToVideoStudio">🎬 Ke Studio 9:16</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span>KEPUTUSAN FINAL CEO / OWNER</span></div>
+        <div class="btn-row three" style="margin-top:0;">
+          <button class="btn btn-green btn-sm" id="btnApproveAll" ${!isWait?'disabled':''}>✅ ACC</button>
+          <button class="btn btn-amber btn-sm" id="btnOpenRev" ${!isWait?'disabled':''}>🔁 Revisi</button>
+          <button class="btn btn-danger btn-sm" id="btnRejectJob">❌ Tolak</button>
+        </div>
+      </div>`;
+    wrap.querySelectorAll('[data-rtab]').forEach(b=>b.addEventListener('click',()=>{reviewTab=b.dataset.rtab;renderReviewView();}));
+    const ed=document.getElementById('reviewEditor');
+    ed.addEventListener('input',()=>{if(data.activeJob){data.activeJob.outputs[reviewTab]=ed.value;saveData();}});
+    document.getElementById('btnCopyOneOut').addEventListener('click',()=>copyText(ed.value,'Disalin!'));
+    document.getElementById('btnSendToVideoStudio').addEventListener('click',()=>{loadSintaIntoStudio(job.outputs.penulis,true);switchView('Studio');});
+    document.getElementById('btnApproveAll').addEventListener('click',()=>{unlockAudio();playSound('approve');data.archives.unshift({id:job.id,decision:'approved',command:job.command,outputs:{...job.outputs},decidedAt:`${todayStr()} ${nowTime()}`});data.activeJob=null;saveData();spawnCelebration();addLog(`✅ Paket di-ACC CEO / Owner & masuk Arsip.`,'#34d399');updateUIState();switchView('Office');toast('Di-ACC & disimpan ke Arsip!');});
+    document.getElementById('btnOpenRev').addEventListener('click',()=>{document.getElementById('revEmp').value=STAFF_ORDER.includes(reviewTab)?reviewTab:'penulis';document.getElementById('revNote').value='';document.getElementById('revModal').classList.add('open');});
+    document.getElementById('btnRejectJob').addEventListener('click',()=>{unlockAudio();playSound('reject');pipelineAbort++;data.archives.unshift({id:job.id,decision:'rejected',command:job.command,outputs:{...job.outputs},decidedAt:`${todayStr()} ${nowTime()}`});data.activeJob=null;saveData();updateUIState();renderReviewView();toast('Ditolak & masuk Arsip.');});
+  }
+
+  function renderArchive(){const wrap=document.getElementById('archiveList');if(!data.archives.length){wrap.innerHTML='<div class="empty">Belum ada arsip.</div>';return;}wrap.innerHTML=data.archives.map(a=>`<div class="archive-item ${a.decision==='approved'?'':'rej'}"><div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:#cbd5e1;"><span>${a.decision==='approved'?'✅ ACC CEO':'❌ DITOLAK'}</span><span>${esc(a.decidedAt)}</span></div><div style="font-weight:800;margin:4px 0 7px;">${esc(a.command)}</div><div class="btn-row" style="margin-top:0;"><button class="btn btn-sm btn-purple" data-video-arch="${a.id}">🎬 Video</button><button class="btn btn-sm btn-danger" data-del-arch="${a.id}">🗑 Hapus</button></div></div>`).join('');wrap.querySelectorAll('[data-video-arch]').forEach(b=>b.addEventListener('click',()=>{const a=data.archives.find(x=>x.id===Number(b.dataset.videoArch));if(a){loadSintaIntoStudio(a.outputs?.penulis||a.command,true);switchView('Studio');}}));wrap.querySelectorAll('[data-del-arch]').forEach(b=>b.addEventListener('click',()=>{data.archives=data.archives.filter(x=>x.id!==Number(b.dataset.delArch));saveData();renderArchive();}));}
+
+  function renderCash(){let tIn=0,tOut=0;data.txs.forEach(t=>{if(t.type==='in')tIn+=Number(t.amount);else tOut+=Number(t.amount);});document.getElementById('cashBal').textContent=fmtRp(tIn-tOut);document.getElementById('cashIn').textContent=fmtRp(tIn);document.getElementById('cashOut').textContent=fmtRp(tOut);document.getElementById('cashList').innerHTML=data.txs.length?data.txs.map(t=>`<div class="tx-row"><div><div style="font-weight:700;font-size:13px;">${esc(t.desc)}</div><div style="font-family:var(--mono);font-size:10px;color:var(--muted);">${esc(t.date)}</div></div><span style="font-family:var(--mono);font-weight:800;color:${t.type==='in'?'#34d399':'#fb7185'}">${t.type==='in'?'+':'-'}${fmtRp(t.amount)}</span></div>`).join(''):'<div class="empty">Belum ada transaksi.</div>';}
+
+  function renderSettings(){document.getElementById('sOffice').value=data.officeName;document.getElementById('sOwner').value=data.ownerName;document.getElementById('sUseLiveAI').checked=!!data.useLiveAI;document.getElementById('sApiKey').value=data.apiKey||'';document.getElementById('sModelId').value=data.modelId||'';document.getElementById('sThinkingLevel').value=data.thinkingLevel||'low';document.getElementById('sSoundEnabled').checked=data.soundEnabled!==false;const pct=Math.round((data.soundVolume??0.7)*100);document.getElementById('sSoundVol').value=pct;document.getElementById('sSoundVolVal').textContent=`${pct}%`;}
+
+  function copyText(text,msg='Disalin!'){if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(text).then(()=>toast(msg)).catch(()=>toast(msg));else toast(msg);}
+  function switchView(name){if(currentView==='Studio'&&name!=='Studio')stopPreviewLoop();currentView=name;document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));document.getElementById('view'+name).classList.add('active');document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.view===name));if(name==='Office'){setTimeout(resizeCanvas,20);renderLogs();updateUIState();}if(name==='Review')renderReviewView();if(name==='Studio')renderStudioView();if(name==='Archive')renderArchive();if(name==='Cash')renderCash();if(name==='Settings')renderSettings();window.scrollTo({top:0,behavior:'instant'});}
+  function updateClock(){document.getElementById('clockTxt').textContent=nowTime();document.getElementById('hudShift').textContent=getShiftInfo().label;}
+
+  // Events
+  document.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('click',()=>{unlockAudio();switchView(b.dataset.view);}));
+  document.getElementById('btnJumpReview').addEventListener('click',()=>{unlockAudio();switchView('Review');});
+  document.getElementById('btnToggleSound').addEventListener('click',()=>{data.soundEnabled=!data.soundEnabled;saveData();updateSoundBtn();});
+  document.querySelectorAll('.preset-chip[data-preset]').forEach(c=>c.addEventListener('click',()=>document.getElementById('cmdInput').value=c.dataset.preset));
+  document.querySelectorAll('[data-model-preset]').forEach(c=>c.addEventListener('click',()=>document.getElementById('sModelId').value=c.dataset.modelPreset));
+  document.getElementById('btnRunOffice').addEventListener('click',()=>{const cmd=document.getElementById('cmdInput').value.trim();if(!cmd){toast('Tulis perintah dulu!');return;}runPipeline(cmd,0,'',true);});
+  document.getElementById('btnTriggerDemo').addEventListener('click',()=>{const cmd='Buatkan konsep & naskah video pendek 45 detik tentang kisah perjuangan harian dari HP Android';document.getElementById('cmdInput').value=cmd;simSpeed=2;document.getElementById('btnSpeed').textContent='2× Cepat';document.getElementById('btnSpeed').classList.add('active');runPipeline(cmd,0,'',true);});
+  document.getElementById('btnClearLog').addEventListener('click',()=>{data.logs=[];saveData();renderLogs();});
+
+  canvas.addEventListener('pointerdown',e=>{unlockAudio();lastPointer={x:e.clientX,y:e.clientY};dragDist=0;autoOrbit=false;});
+  window.addEventListener('pointermove',e=>{if(!lastPointer)return;const dx=e.clientX-lastPointer.x,dy=e.clientY-lastPointer.y;dragDist+=Math.hypot(dx,dy);camYaw-=dx*0.0085;camPitch=Math.max(0.32,Math.min(1.05,camPitch+dy*0.005));lastPointer={x:e.clientX,y:e.clientY};});
+  window.addEventListener('pointerup',e=>{if(!lastPointer)return;const wasTap=dragDist<10;lastPointer=null;if(wasTap&&e.target===canvas){const rect=canvas.getBoundingClientRect(),tx=e.clientX-rect.left,ty=e.clientY-rect.top;let hit=null,best=999;for(const h of screenHits){const d=Math.hypot(tx-h.sx,ty-h.sy);if(d<h.r&&d<best){best=d;hit=h;}}if(hit){if(hit.type==='owner')switchView('Review');else{const a=actors.find(x=>x.id===hit.id);if(a){document.getElementById('emTitle').textContent=`${a.name} · ${a.role} (${a.dept})`;document.getElementById('emBody').innerHTML=`<div style="background:#090f1f;border:1px solid #2b3c64;border-radius:8px;padding:10px;white-space:pre-wrap;">${esc(data.activeJob?.outputs?.[a.id]||'Belum ada output aktif.')}</div>`;document.getElementById('empModal').classList.add('open');}}}}});
+  document.getElementById('emClose').addEventListener('click',()=>document.getElementById('empModal').classList.remove('open'));
+  document.getElementById('camLeft').addEventListener('click',()=>{autoOrbit=false;camYaw-=0.45;});
+  document.getElementById('camRight').addEventListener('click',()=>{autoOrbit=false;camYaw+=0.45;});
+  document.getElementById('camReset').addEventListener('click',()=>{autoOrbit=false;camYaw=0.72;camPitch=0.56;camZoom=1;});
+  document.getElementById('zoomIn').addEventListener('click',()=>camZoom=Math.min(1.6,camZoom+0.14));
+  document.getElementById('zoomOut').addEventListener('click',()=>camZoom=Math.max(0.68,camZoom-0.14));
+  document.getElementById('btnAutoOrbit').addEventListener('click',e=>{autoOrbit=!autoOrbit;e.currentTarget.classList.toggle('active',autoOrbit);});
+  document.getElementById('btnSpeed').addEventListener('click',e=>{simSpeed=simSpeed===1?2:1;e.currentTarget.textContent=simSpeed===2?'2× Cepat':'1× Normal';e.currentTarget.classList.toggle('active',simSpeed===2);});
+
+  document.getElementById('btnLoadSintaScript').addEventListener('click',()=>loadSintaIntoStudio(null,true));
+  document.getElementById('btnRefreshScenePrompts').addEventListener('click',()=>{renderBimaScenePrompts();toast('Prompt scene diperbarui');});
+  document.getElementById('vsPrevSlide').addEventListener('click',()=>{stopPreviewLoop();vsSlideIdx--;drawCurrentPreview();});
+  document.getElementById('vsNextSlide').addEventListener('click',()=>{stopPreviewLoop();vsSlideIdx++;drawCurrentPreview();});
+  document.getElementById('vsPreviewPlayBtn').addEventListener('click',togglePreviewPlay);
+  ['vsFontStyle','vsTheme','vsDuration','vsTextPos','vsRes'].forEach(id=>document.getElementById(id).addEventListener('change',e=>{data[id]=e.target.value;saveData();updateStudioStatusPills();if(!vsPreviewPlaying)drawCurrentPreview();}));
+  document.getElementById('vsWatermark').addEventListener('input',e=>{data.vsWatermark=e.target.value;saveData();drawCurrentPreview();});
+  document.getElementById('vsShowTag').addEventListener('change',e=>{data.vsShowTag=e.target.checked;saveData();drawCurrentPreview();});
+  document.getElementById('vsSlidesText').addEventListener('input',e=>{data.vsSlidesText=e.target.value;saveData();updateStudioStatusPills();drawCurrentPreview();});
+  document.getElementById('btnAddSlideBreak').addEventListener('click',()=>{const ta=document.getElementById('vsSlidesText');ta.value=(ta.value.trim()?ta.value.trim()+'\n---\n[POIN] ':'[POIN] ')+'Teks slide baru…';data.vsSlidesText=ta.value;saveData();vsSlideIdx=getSlidesFromEditor().length-1;drawCurrentPreview();});
+  document.getElementById('vsCaption').addEventListener('input',e=>{data.vsCaption=e.target.value;saveData();});
+  document.getElementById('btnCopyVsCaption').addEventListener('click',()=>copyText(document.getElementById('vsCaption').value||'','Caption disalin!'));
+  document.getElementById('vsBuiltInMusic').addEventListener('change',e=>{data.vsBuiltInMusic=e.target.checked;saveData();});
+  document.getElementById('vsAudioVol').addEventListener('input',e=>{const v=Number(e.target.value);data.vsAudioVol=v;document.getElementById('vsAudioVolVal').textContent=`${v}%`;saveData();});
+  document.getElementById('vsImgInput').addEventListener('change',async ev=>{const files=Array.from(ev.target.files||[]);for(const f of files.slice(0,12)){const url=URL.createObjectURL(f),img=new Image();const ok=await new Promise(r=>{img.onload=()=>r(true);img.onerror=()=>r(false);img.src=url;});if(ok)vsImages.push({id:Date.now()+Math.random(),url,img});}ev.target.value='';renderStudioThumbnails();drawCurrentPreview();});
+  document.getElementById('btnClearVsImgs').addEventListener('click',()=>{vsImages.forEach(x=>URL.revokeObjectURL(x.url));vsImages=[];renderStudioThumbnails();drawCurrentPreview();});
+  document.getElementById('btnRenderVideo').addEventListener('click',startRenderVideo);
+  document.getElementById('btnCancelRender').addEventListener('click',()=>{vsAbortFlag=true;if(vsActiveRecorder&&vsActiveRecorder.state!=='inactive')try{vsActiveRecorder.stop();}catch(e){}});
+  document.getElementById('btnShareTikTok').addEventListener('click',shareVideoToTikTok);
+
+  const closeRev=()=>document.getElementById('revModal').classList.remove('open');
+  document.getElementById('revClose').addEventListener('click',closeRev);document.getElementById('revCancel').addEventListener('click',closeRev);
+  document.getElementById('revSend').addEventListener('click',()=>{if(!data.activeJob)return;const emp=document.getElementById('revEmp').value,note=document.getElementById('revNote').value.trim(),cas=document.getElementById('revCascade').checked;if(!note){toast('Tulis catatan revisi dulu');return;}closeRev();switchView('Office');runPipeline(data.activeJob.command,STAFF_ORDER.indexOf(emp),note,cas);});
+
+  document.getElementById('cTypeIn').addEventListener('click',()=>{cashType='in';document.getElementById('cTypeIn').className='btn btn-sm btn-green';document.getElementById('cTypeOut').className='btn btn-sm';});
+  document.getElementById('cTypeOut').addEventListener('click',()=>{cashType='out';document.getElementById('cTypeOut').className='btn btn-sm btn-danger';document.getElementById('cTypeIn').className='btn btn-sm';});
+  document.getElementById('btnAddCash').addEventListener('click',()=>{const amt=Number(document.getElementById('cAmt').value),desc=document.getElementById('cDesc').value.trim();if(!amt||!desc){toast('Isi nominal & keterangan');return;}data.txs.unshift({id:data.nextTxId++,type:cashType,amount:amt,desc,date:todayStr()});document.getElementById('cAmt').value='';document.getElementById('cDesc').value='';saveData();renderCash();toast('Kas tersimpan');});
+
+  document.getElementById('btnSaveId').addEventListener('click',()=>{data.officeName=document.getElementById('sOffice').value.trim()||'KANTOR AI 3D';data.ownerName=document.getElementById('sOwner').value.trim()||'CEO / Owner';saveData();updateUIState();toast('Identitas tersimpan');});
+  document.getElementById('btnSaveAI').addEventListener('click',()=>{data.useLiveAI=document.getElementById('sUseLiveAI').checked;data.apiKey=document.getElementById('sApiKey').value.trim();data.modelId=document.getElementById('sModelId').value.trim();data.thinkingLevel=document.getElementById('sThinkingLevel').value;saveData();updateUIState();toast('Koneksi tersimpan');});
+  document.getElementById('btnClearKey').addEventListener('click',()=>{data.apiKey='';data.useLiveAI=false;document.getElementById('sApiKey').value='';document.getElementById('sUseLiveAI').checked=false;saveData();updateUIState();});
+  document.getElementById('btnTestAI').addEventListener('click',testGeminiConnection);
+  document.getElementById('sSoundEnabled').addEventListener('change',e=>{data.soundEnabled=e.target.checked;saveData();updateSoundBtn();});
+  document.getElementById('sSoundVol').addEventListener('input',e=>{const p=Number(e.target.value);data.soundVolume=p/100;document.getElementById('sSoundVolVal').textContent=`${p}%`;saveData();});
+  document.getElementById('btnTestSndHandoff').addEventListener('click',()=>{unlockAudio();playSound('handoff',true);});
+  document.getElementById('btnTestSndOwner').addEventListener('click',()=>{unlockAudio();playSound('owner',true);});
+  document.getElementById('btnTestSndApprove').addEventListener('click',()=>{unlockAudio();playSound('approve',true);});
+
+  function safeBackupObj(){const c=JSON.parse(JSON.stringify(data));delete c.apiKey;return c;}
+  document.getElementById('btnExportJson').addEventListener('click',()=>{const b=new Blob([JSON.stringify(safeBackupObj(),null,2)],{type:'application/json'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download='kantor-ai-3d-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);});
+  document.getElementById('btnCopyJson').addEventListener('click',()=>copyText(JSON.stringify(safeBackupObj()),'Backup JSON disalin'));
+  document.getElementById('btnImportJson').addEventListener('click',()=>{try{const obj=JSON.parse(document.getElementById('sImportText').value.trim());data=Object.assign(defaultData(),obj,{apiKey:data.apiKey});saveData();renderSettings();updateUIState();renderLogs();toast('Dipulihkan!');}catch(e){toast('JSON tidak valid');}});
+  document.getElementById('btnResetAll').addEventListener('click',()=>{pipelineAbort++;data=defaultData();saveData();renderSettings();updateUIState();renderLogs();toast('Direset');});
+
+  window.addEventListener('resize',resizeCanvas);
+  resizeCanvas(); updateClock(); setInterval(updateClock,15000); updateUIState(); renderLogs(); requestAnimationFrame(renderFrame);
+})();
+</script>
+</body>
+</html>
